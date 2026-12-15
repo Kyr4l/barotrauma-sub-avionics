@@ -1,14 +1,18 @@
 # Sub Avionics for Barotrauma
 
+![Sub Avionics: MCDU, FCU, TCAS, ECAM, Pilot Remote and APU](docs/images/banner.png)
+
 Airliner-style avionics for your sub: an **MCDU** (flight computer), an **FCU** (autopilot knobs), a **TCAS** (traffic warning),
 a **Pilot Remote** and an **ECAM** (the sub's warnings, with a speaker). Fly the sub with a heading / speed / depth autopilot and a flight plan of your objectives, with
 pathfinding around the rock, automatic docking at ports, wrecks and outposts, and reactor control.
 
 **No hardware needed.** Everything works with the mouse: the Pilot Remote and the devices themselves open MCDU, FCU and TCAS
-panels on screen. On Linux, the [companion app](../../README.md) also puts the pages on a real WINCTRL MCDU and FCU.
+panels on screen. On Linux, the [companion app](https://github.com/Kyr4l/msfs-linux-companion) also puts the pages on a real WINCTRL MCDU and FCU.
 
 Barotrauma 1.15 or later, on Linux, Windows and Mac. The mod adds items, so everyone on a server needs it (the server sends it
 like any item mod). The flight logic runs on the server, or in your game in single player.
+
+The companion's side is its [Game API](https://github.com/Kyr4l/msfs-linux-companion/blob/master/docs/GAME_API.md).
 
 ## Set it up in 5 steps
 
@@ -38,6 +42,13 @@ All the devices are in the **Electrical** category: build them at a fabricator o
 Docking needs no wire: the MCDU works the sub's own docking ports.
 
 ## Devices
+
+<p>
+<img src="docs/images/mcdu.png" height="220" alt="MCDU">
+<img src="docs/images/fcu.png" height="160" alt="FCU">
+<img src="docs/images/tcas.png" height="160" alt="TCAS">
+<img src="docs/images/remote.png" height="160" alt="Pilot Remote">
+</p>
 
 | Device | Power | Connections |
 |---|---|---|
@@ -78,6 +89,11 @@ Docking needs no wire: the MCDU works the sub's own docking ports.
 Steering by hand or with the game's own autopilot also disengages the MCDU's autopilot (AP OFF).
 
 ## ECAM
+
+<p>
+<img src="docs/images/ecam.png" height="240" alt="ECAM">
+<img src="docs/images/speaker.png" height="140" alt="ECAM Speaker">
+</p>
 
 The sub's warnings on two screens, as on an airliner. It works on its own: no MCDU needed.
 
@@ -127,6 +143,8 @@ No speaker, no sound. `warning_out` and `caution_out` also work with the game's 
 | WPN AMMO LO *gun* | amber | a turret with nothing in its loaders |
 
 ## APU
+
+<img src="docs/images/apu.png" height="220" alt="APU">
 
 A gas turbine with a 1500 kW generator: more than the ethanol generator (400 kW), less than a reactor. Bought in engineering,
 city and military stores, or made at a fabricator (6 steel, 2 titanium-aluminium, 4 copper, an FPGA circuit; mechanical 55).
@@ -299,7 +317,7 @@ MSFS, the game and the desktop pages. To pair again, delete
 Build it into the game's `LocalMods` folder (needs the .NET SDK 8 or later; set `BAROTRAUMA_DIR` if the game isn't found):
 
 ```sh
-game-mods/barotrauma/build.sh
+./build.sh
 ```
 
 Then **Mods**, enable **Sub Avionics** and confirm (asked again after each update). The mod was called MCDU Companion up to
@@ -316,6 +334,7 @@ text is in `WORKSHOP.txt`.
 white, the alpha from the difference). `tools/sprites/sheet.py` puts them on `Content/Items/links.png` (and the ECAM and its speaker on `ecam.png`).
 The APU's sheet (`Content/Items/apu.png`: the body, its broken look, the fan, its blur, the guard, 8 frames of the flap) comes from
 `tools/sprites/apu/make_sheet.sh` (the parts chosen in the sprite builder, same Firefox method).
+The README's pictures come from those sheets: `python3 tools/readme/make_images.py` writes `docs/images/`.
 
 The speaker's chimes are made by `tools/sounds/make_ecam_sounds.py` (a synthesized 1 kHz chime, no recording), then `oggenc`.
 The APU's sounds are synthesized too: `tools/sounds/make_apu_sounds.py` (worn turbine, hard start, spool-down) and

@@ -39,7 +39,7 @@
     <ItemGroup>
       <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
         <_Parameter1>RepositoryUrl</_Parameter1>
-        <_Parameter2>https://github.com/Kyr4l/msfs-linux-companion</_Parameter2>
+        <_Parameter2>https://github.com/Kyr4l/barotrauma-sub-avionics</_Parameter2>
       </AssemblyAttribute>
       <AssemblyAttribute Include="System.Reflection.AssemblyMetadataAttribute">
         <_Parameter1>GameVersion</_Parameter1>

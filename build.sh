@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: GPL-3.0-only
 # Builds the Barotrauma mod (client and server parts) and puts it in the game's LocalMods folder as "McduCompanion".
-#   game-mods/barotrauma/build.sh                 finds the game in your Steam libraries
+#   ./build.sh                                    finds the game in your Steam libraries
 #   BAROTRAUMA_DIR=/path/to/Barotrauma build.sh
 # Needs the .NET SDK 8 or later. The build is light; it still runs at low priority with one job.
 set -euo pipefail
