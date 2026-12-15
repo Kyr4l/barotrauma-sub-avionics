@@ -1,0 +1,6 @@
+bin/
+obj/
+server/bin/
+server/obj/
+tools/*/bin/
+tools/*/obj/
