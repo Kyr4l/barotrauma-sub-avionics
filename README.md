@@ -1,6 +1,6 @@
 # Sub Avionics for Barotrauma
 
-![Sub Avionics: MCDU, FCU, TCAS, ECAM, Pilot Remote and APU](docs/images/banner.gif)
+![Sub Avionics: MCDU, FCU, TCAS, ECAM, Pilot Remote and APU](docs/images/banner.png)
 
 Airliner-style avionics for your sub: an **MCDU** (navigation computer), an **FCU** (autopilot knobs), a **TCAS** (traffic warning),
 a **Pilot Remote** and an **ECAM** (the sub's warnings, with a speaker). Drive the sub with a heading / speed / depth autopilot and a voyage plan of your objectives, with

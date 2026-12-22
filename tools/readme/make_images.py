@@ -476,7 +476,7 @@ def banner_frames(apu):
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    for old in ("banner.png", "mcdu.png", "fcu.png", "tcas.png", "remote.png", "ecam.png", "apu.png"):
+    for old in ("banner.gif", "mcdu.png", "fcu.png", "tcas.png", "remote.png", "ecam.png", "apu.png"):
         if os.path.exists(f"{OUT}/{old}"):
             os.remove(f"{OUT}/{old}")
     apu = Apu()
@@ -487,7 +487,7 @@ def main():
     save_gif(f"{OUT}/remote.gif", remote_frames())
     save_gif(f"{OUT}/ecam.gif", ecam_frames())
     save_gif(f"{OUT}/paints.gif", paints_frames())
-    save_gif(f"{OUT}/banner.gif", banner_frames(apu))
+    banner_frames(apu)[0][0].save(f"{OUT}/banner.png", optimize=True)   # a still: shown everywhere, at the top of the page
     card(speaker(), "ECAM Speaker").save(f"{OUT}/speaker.png", optimize=True)
     print("wrote", OUT, "with", os.path.basename(MONO), "and", os.path.basename(SMALL))
 
