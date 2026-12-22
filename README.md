@@ -1,6 +1,6 @@
 # Sub Avionics for Barotrauma
 
-![Sub Avionics: MCDU, FCU, TCAS, ECAM, Pilot Remote and APU](docs/images/banner.png)
+![Sub Avionics: MCDU, FCU, TCAS, ECAM, Pilot Remote and APU](docs/images/banner.gif)
 
 Airliner-style avionics for your sub: an **MCDU** (navigation computer), an **FCU** (autopilot knobs), a **TCAS** (traffic warning),
 a **Pilot Remote** and an **ECAM** (the sub's warnings, with a speaker). Drive the sub with a heading / speed / depth autopilot and a voyage plan of your objectives, with
@@ -16,7 +16,9 @@ The companion's side is its [Game API](https://github.com/Kyr4l/msfs-linux-compa
 
 ## Set it up in 5 steps
 
-All the devices are in the **Electrical** category: build them at a fabricator or buy them at an outpost.
+All the devices are in the **Electrical** category: build them at a fabricator or buy them at an outpost. The MCDU, FCU,
+TCAS, Pilot Remote, ECAM and ECAM Speaker each come in three paints, **Olive**, **Navy Grey** and **Black**: the same device,
+only its look differs. Outposts sell the Olive one; a fabricator makes all three.
 
 1. **Place the MCDU** on a wall near the nav terminal (attach it with a wrench).
 2. **Wire the MCDU** with a screwdriver:
@@ -44,10 +46,10 @@ Docking needs no wire: the MCDU works the sub's own docking ports.
 ## Devices
 
 <p>
-<img src="docs/images/mcdu.png" height="220" alt="MCDU">
-<img src="docs/images/fcu.png" height="160" alt="FCU">
-<img src="docs/images/tcas.png" height="160" alt="TCAS">
-<img src="docs/images/remote.png" height="160" alt="Pilot Remote">
+<img src="docs/images/mcdu.gif" height="260" alt="MCDU: the self test, NOT LINKED, then the autopilot on the voyage plan">
+<img src="docs/images/fcu.gif" height="160" alt="FCU: the self test, the heading turned, AP1, APPR flashing then docked">
+<img src="docs/images/tcas.gif" height="180" alt="TCAS: TA, then RA">
+<img src="docs/images/remote.gif" height="220" alt="Pilot Remote: on, the distance to the MCDU, LOST past its range">
 </p>
 
 | Device | Power | Connections |
@@ -68,8 +70,20 @@ Docking needs no wire: the MCDU works the sub's own docking ports.
 - **At the device, no remote needed:** clicking the MCDU also opens the MCDU panel, the FCU the FCU panel, the TCAS the TCAS
   panel. While you are at one of them you drive as the remote's pilot does. The autopilot keeps driving when you walk away (as the
   nav terminal's own does), until someone turns it off.
-- **MCDU lamp:** dark means nobody drives it. White means a pilot or a player at a device, autopilot off. Green means the
-  autopilot is engaged.
+- **On the devices:** the MCDU's screen shows the pilot's page, the mode, the next waypoint and the TCAS mode. Its **FM** lamp is
+  dark when nobody drives it, white for a pilot or a player at a device (autopilot off), green with the autopilot engaged;
+  **FAIL** lights on low power. The FCU's windows show its values, **AP1**, **EXPED** and **APPR** light as on its panel
+  (APPR flashes with a port in reach), **PWR** while it works. The TCAS shows its mode and lights **TA** and **RA**. The
+  remote shows its state (and the distance to the MCDU while linked). During the self test everything lights.
+
+### Paints and the grid
+
+<img src="docs/images/paints.gif" width="650" alt="The devices tiled into one block, in Olive, Navy grey and Black">
+
+Each device is a whole number of the sub editor's grid squares (16 px): MCDU 3 × 4, FCU 4 × 2, TCAS 3 × 2, ECAM 3 × 5,
+ECAM Speaker 3 × 1. Placed side by side or stacked they touch without overlapping, so they make one block of avionics or stand
+apart, as the sub has room. Devices placed before 0.2.19 (a little larger) take the new size when the sub loads, their top-left
+corner where it was, so they stay on the grid.
 
 ### Pilot Remote
 
@@ -91,8 +105,8 @@ Steering by hand or with the game's own autopilot also disengages the MCDU's aut
 ## ECAM
 
 <p>
-<img src="docs/images/ecam.png" height="240" alt="ECAM">
-<img src="docs/images/speaker.png" height="140" alt="ECAM Speaker">
+<img src="docs/images/ecam.gif" height="300" alt="ECAM: its pages, a caution with MASTER CAUT, a warning with MASTER WARN flashing">
+<img src="docs/images/speaker.png" height="120" alt="ECAM Speaker">
 </p>
 
 The sub's warnings on two screens, as on an airliner. It works on its own: no MCDU needed.
@@ -116,8 +130,9 @@ No speaker, no sound. `warning_out` and `caution_out` also work with the game's 
 - **Keys:** a page key shows that page (again: back to the automatic page), **ALL** the next page, **CLR** clears the first
   alert, **RCL** brings the cleared ones back, **EMER CANC** puts out both master lights.
 - **MASTER WARN / MASTER CAUT:** a new red alert lights MASTER WARN (and the speaker chimes until it is pressed), a new amber
-  one MASTER CAUT (one chime). Each goes out when pressed or when its alerts end. The lights show on the device too.
-- **Speaker:** volume in its window, slider or typed, 0-100 % in 5 % steps, 25 % at first, saved with the sub. Heard
+  one MASTER CAUT (one chime). Each goes out when pressed or when its alerts end. The lights show on the device too, and
+  its page keys light the page on the lower screen (ENG, RCT, ELEC, BALL, HULL).
+- **Speaker:** its AUDIO lamp is on while it works. Volume in its window, slider or typed, 0-100 % in 5 % steps, 25 % at first, saved with the sub. Heard
   nearby, muffled behind walls.
 
 | Alert | Level | When |
@@ -144,7 +159,7 @@ No speaker, no sound. `warning_out` and `caution_out` also work with the game's 
 
 ## APU
 
-<img src="docs/images/apu.png" height="220" alt="APU">
+<img src="docs/images/apu.gif" height="300" alt="APU: MASTER SW opens the flap, START spins it up to light-off and AVAIL, then it spools down">
 
 A gas turbine with a 1500 kW generator: more than the ethanol generator (400 kW), less than a reactor. Bought in engineering,
 city and military stores, or made at a fabricator (6 steel, 2 titanium-aluminium, 4 copper, an FPGA circuit; mechanical 55).
@@ -240,7 +255,8 @@ city and military stores, or made at a fabricator (6 steel, 2 titanium-aluminium
     burns the least reactor fuel a kilometre; in between, in proportion. CRZ SPD beside it shows the speed it gives. NAV and the
     managed speed (SPD pushed) use it; EXPED still runs flat out. The economic speed comes from the game's own rules: the
     engines draw power with the cube of the speed, and the reactor burns fuel with its load plus about half its output, so a sub
-    with a small engine for its reactor is best run fast, a big engine slow.  - Only passive sonar and sight reveal hostiles; active sonar does not. Avoidance passes on the side of the sub's guns.
+    with a small engine for its reactor is best run fast, a big engine slow.
+  - Only passive sonar and sight reveal hostiles; active sonar does not. Avoidance passes on the side of the sub's guns.
 - **REACTOR:** L5 MANAGED (the MCDU sets the reactor to the load, with the least fuel), L6 AUTO (the reactor's own automatic
   control), R6 MANUAL (L2 / R2 set fission and turbine). R5 is power, pressed twice to turn the reactor off. MANAGED and
   MANUAL need the reactor wires (step 2). A/THR on the FCU turns the reactor's own automatic control on and off.
@@ -357,7 +373,9 @@ itself is `mockup.py` (the design canvas's board), and `make_check.py` checks ev
 or leave the casing.
 The APU's sheet (`Content/Items/apu.png`: the body, its broken look, the fan, its blur, the guard, 8 frames of the flap) comes from
 `tools/sprites/apu/make_sheet.sh` (the parts chosen in the sprite builder, same Firefox method).
-The README's pictures come from those sheets: `python3 tools/readme/make_images.py` writes `docs/images/`.
+The README's pictures and GIFs come from those sheets, the devices lit and the APU whole (its fan, flap and glows), drawn
+where and as the mod draws them, the screens in the game's own fonts (read from the installed game):
+`python3 tools/readme/make_images.py` writes `docs/images/`.
 
 The speaker's chimes are made by `tools/sounds/make_ecam_sounds.py` (a synthesized 1 kHz chime, no recording), then `oggenc`.
 The APU's sounds are synthesized too: `tools/sounds/make_apu_sounds.py` (worn turbine, hard start, spool-down) and

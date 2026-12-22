@@ -49,16 +49,20 @@ internal static class Paint
         font.DrawString(sb, text, p, color, 0f, Vector2.Zero, scale, SpriteEffects.None, Math.Max(item.SpriteDepth - 0.0002f, 0f));
     }
 
-    // A filled box over the sprite (under the text drawn on it).
-    public static void Box(SpriteBatch sb, Item item, float vbWidth, float x, float y, float w, float h, Color color)
+    // A filled box over the sprite (under the text drawn on it; `over` a little above the sprite, a larger one nearer the text).
+    public static void Box(SpriteBatch sb, Item item, float vbWidth, float x, float y, float w, float h, Color color, float over = 0.0001f)
     {
         Vector2 p = At(item, vbWidth, item.FlippedX ? x + w : x, y);
-        GUI.DrawRectangle(sb, p, new Vector2(w, h) * 2f * item.Scale, color, isFilled: true, depth: Math.Max(item.SpriteDepth - 0.0001f, 0f));
+        GUI.DrawRectangle(sb, p, new Vector2(w, h) * 2f * item.Scale, color, isFilled: true, depth: Math.Max(item.SpriteDepth - over, 0f));
     }
 
-    // A pushbutton of the sprite lit: its lens in the colour, its word brighter.
+    private static readonly Color Lens = new(18, 19, 17);
+
+    // A pushbutton of the sprite lit: its lens (covered first, so the sprite's own word doesn't show twice) in the colour, its
+    // word brighter.
     public static void LitKey(SpriteBatch sb, Item item, float vbWidth, float x, float y, float w, float h, Color color, string word, float height)
     {
+        Box(sb, item, vbWidth, x, y, w, h, Lens, 0.00005f);
         Box(sb, item, vbWidth, x, y, w, h, color * 0.5f);
         Text(sb, item, vbWidth, word, x + w / 2f, y + (h - height) / 2f, height, Color.Lerp(color, Color.White, 0.55f), 0, GUIStyle.SmallFont, w - 2f);
     }
