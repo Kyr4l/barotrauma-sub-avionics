@@ -212,7 +212,7 @@ city and military stores, or made at a fabricator (6 steel, 2 titanium-aluminium
 | DIR        | DIR TO    | Go straight to a waypoint                                               |
 | PERF       | REACTOR   | Reactor control                                                         |
 | PROG       | PROG      | Depth, crush depth, speed, V/S, next waypoint (distance, time), destination, autopilot modes |
-| INIT       | SURV      | TCAS, hostiles, wrecks, dock port, closing speeds, reverse. Press INIT again (or R6, ← →): MISSIONS |
+| INIT       | SURV      | TCAS, hostiles, wrecks, closing speeds, reverse. Press INIT again (or R6, ← →): MISSIONS |
 |            | MISSIONS  | Missions, rewards, balance, reputation where you are. L6: back to SURV  |
 | DATA       | WAYPOINTS | Every known point. Press DATA again: INDEX (every page and its key)     |
 | RAD NAV    | SONAR     | Map of walls and contacts. Press again: CONTACTS list. L6 active / passive, R6 range |
@@ -243,12 +243,23 @@ city and military stores, or made at a fabricator (6 steel, 2 titanium-aluminium
     as you near them). NAV plans again on the way without stopping, stops 20 m short of a moving marker, sets off again when it
     moves on, and shows MSNn DONE when the mission's marker is gone.
   - **DIVER NEAR:** one of your crew in the water within 12 m of the hull: the autopilot creeps at 0.3 m/s.
-  - A wreck is docked with a port that fits; otherwise the MCDU shows DOCK PATH BLOCKED or WRECK NO DOCK PORT.
+  - **Docking:** an outpost or a beacon station is docked from below with the sub's upper port, a wreck from above with the
+    lower port, on the wreck's top hatch (the upper port stays free for the outpost at the end). Without that port the MCDU
+    shows NO UPPER DOCK PORT or NO LOWER DOCK PORT and the sub stops off the wreck instead. The sub stops 20 m out from the
+    port, then goes straight in: up to 1.5 m/s, braking on the way, lined up with the port before the last 3 m. If the hull
+    does not fit along that line, it plans a path into the port; if the hull cannot fit at the port at all (a wreck sunk into
+    a hollow), DOCK PATH BLOCKED.
+  - **Towing wrecks** (with the Workshop mod [Movable and Sellable Wrecks](https://steamcommunity.com/sharedfiles/filedetails/?id=2772926011)):
+    a wreck whose body moves is towed once docked: the MCDU shows WRECK IN TOW, and the AP takes it wherever the F-PLN goes
+    (END, to sell it). The top speed counts the wreck's mass; the ballast is trimmed for the wreck's volume and the water in
+    it (the game pools the buoyancy of docked subs), and the AP holds position itself instead of leaving it to the nav
+    terminal. A wreck too flooded for the tanks to hold up shows TOW TOO HEAVY (a big dry one TOW TOO LIGHT), and the sub
+    holds until the crew pumps it out (or floods it); then it goes on by itself.
 - **DIR TO:** pick a waypoint (typed, or from the list), then R6 to go straight there.
 - **WAYPOINTS:** every known point: START, END, BCN1, CAVEn, WRKn, RUINn, MSNn. Lnn copies a name to the scratchpad.
 - **SURV:**
   - TCAS mode and hostile handling: AVOID, WARN ONLY or OFF.
-  - Wreck docking and the preferred docking port.
+  - Wrecks: DOCK or STANDOFF.
   - Speed with a hostile CLOSING (60 %) or NOT CLOSING (50 %).
   - Reverse on / off.
   - **COST INDEX** (L5, 0-99; saved with the sub): 99 gives the fastest cruise (as before), 0 the economic speed, the one that

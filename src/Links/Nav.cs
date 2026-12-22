@@ -6,6 +6,7 @@
 using System.Globalization;
 using Barotrauma;
 using Barotrauma.Items.Components;
+using FarseerPhysics;
 using Microsoft.Xna.Framework;
 
 namespace McduCompanion.Links;
@@ -102,11 +103,11 @@ public static class Docking
 
     private static Side Opposite(Side s) => s switch { Side.Top => Side.Bottom, Side.Bottom => Side.Top, Side.Left => Side.Right, _ => Side.Left };
 
-    // A pair of free ports, ours then theirs; "AUTO" or a side picks ours.
-    public static (DockingPort ours, DockingPort theirs)? Pair(Submarine us, Submarine them, string want)
+    // A pair of free ports, ours then theirs. Null side: any of ours that fits.
+    public static (DockingPort ours, DockingPort theirs)? Pair(Submarine us, Submarine them, Side? side = null)
     {
         var mine = Ports(us).Where(p => !p.Docked).ToList();
-        if (want != "AUTO") mine = mine.Where(p => SideName(p, us) == want).ToList();
+        if (side is { } want) mine = mine.Where(p => SideOf(p, us) == want).ToList();
         foreach (DockingPort t in Ports(them).Where(p => !p.Docked).OrderBy(p => p.IsHorizontal ? 1 : 0))
         {
             Side need = Opposite(SideOf(t, them));
@@ -151,11 +152,14 @@ public sealed class FlightPlan : IDisposable
     private Vector2 stopPoint, holdPoint;
     private double dockSentAt = -100, finalLogAt = -100;
     private Vector2? finalSpot;
+    private bool dockDirect;  // the last plan of the leg runs into the docked spot itself
     private (DockingPort ours, DockingPort theirs)? dockPair;
     private Vector2 wreckPosAtPlan, targetAtPlan;
     private float stuckFor, scanTimer = 99, waitStart, missionTimer;
     private double plannedAt = -100;
     private bool built, quietPlan, restartLeg;
+    private bool towHold;        // holding: what we tow cannot be trimmed (TOW TOO HEAVY / TOO LIGHT)
+    private double towSaidAt = -100;
     private string planKey = "";
     // A moving mission waypoint: the path is planned again once it has moved this far (at most every 4 s), and the sub stops
     // this far from it, on its own side (a monster's marker: in gun range, not in its jaws).
@@ -166,8 +170,9 @@ public sealed class FlightPlan : IDisposable
     public bool Final => phase == Phase.Final;
     // the TO leg ends at a port: APPR is armed until the final approach
     public bool DockLeg => phase == Phase.Flying && dockPair != null;
-    // Stopped: holding, planning or idle. The terminal's own autopilot holds this point then.
-    public bool WantsHold => phase is Phase.Holding or Phase.Planning or Phase.Idle;
+    // Stopped: holding, planning or idle. The terminal's own autopilot holds this point then, except with a tow: its ballast
+    // knows nothing of the wreck's weight (Brain.TrimFill), so the Link holds the point itself.
+    public bool WantsHold => phase is Phase.Holding or Phase.Planning or Phase.Idle && b.Tow == null;
 
     // NAV flies the F-PLN now (else the nav terminal shows the dashed path NAV would fly from here).
     public bool NavFlies => b.Ap && b.Lat == Lateral.Nav;
@@ -213,7 +218,8 @@ public sealed class FlightPlan : IDisposable
         {
             bool quiet = quietPlan;
             quietPlan = false;
-            if (restartLeg) { restartLeg = false; StartLeg(); }
+            if (towHold) { restartLeg = false; /* held: the tow can't be trimmed; planned again once it can */ }
+            else if (restartLeg) { restartLeg = false; StartLeg(); }
             else if (quiet && (!result.Reached || result.Path.Count == 0 || phase != Phase.Flying)) { /* keep the path flown */ }
             else if (result.Path.Count == 0) { b.Say(result.Problem == "" ? "WPT NOT REACHABLE" : result.Problem); phase = Phase.Holding; holdPoint = b.Pos; }
             else
@@ -242,8 +248,23 @@ public sealed class FlightPlan : IDisposable
                 else if (phase == Phase.Holding && to.Wpt.Moving) StartLeg();
             }
         }
+        // A tow our tanks cannot trim (too much water in a wreck, or a big dry one) cannot be held at a depth: hold, and say so;
+        // go on once it can (the crew pumps the wreck out, or floods it).
+        if (b.Tow != null && !float.IsNaN(b.TrimFill))
+        {
+            bool heavy = b.TrimFill < 0, light = b.TrimFill > 1;
+            if ((heavy || light) && phase is Phase.Flying or Phase.Final or Phase.Planning)
+            {
+                towHold = true; phase = Phase.Holding; holdPoint = b.Pos;
+                Diag.Log(FormattableString.Invariant($"tow {b.Tow.Info?.Name}: trim fill {b.TrimFill:0.00}, holding"));
+            }
+            if (heavy || light) { if (Timing.TotalTime - towSaidAt > 15) { towSaidAt = Timing.TotalTime; b.Say(heavy ? "TOW TOO HEAVY" : "TOW TOO LIGHT"); } }
+            else if (towHold && b.TrimFill > 0.03f && b.TrimFill < 0.97f) { towHold = false; StartLeg(); }
+        }
+        else towHold = false;
         // stuck against something: plan again
-        if (phase == Phase.Flying && b.Vel.Length() < 0.3f) { if ((stuckFor += dt) > 10f) { stuckFor = 0; StartLeg(); } }
+        // (not when the AP itself asks to stand still: SPD selected at 0)
+        if (phase == Phase.Flying && b.Vel.Length() < 0.3f && b.Want.Length() > 0.3f) { if ((stuckFor += dt) > 10f) { stuckFor = 0; StartLeg(); } }
         else stuckFor = 0;
     }
 
@@ -274,14 +295,16 @@ public sealed class FlightPlan : IDisposable
         finalSpot = null;
         dockPair = null;
         dockSentAt = -100;
+        dockDirect = false;
         stopPoint = StopFor(leg);
         if (leg.Wpt.Target != null) wreckPosAtPlan = leg.Wpt.Target.WorldPosition;
         targetAtPlan = leg.Wpt.Pos;
         plannedAt = Timing.TotalTime;
         quietPlan = false;
-        var ignore = leg.Wpt.Target != null && finalSpot.HasValue ? new[] { leg.Wpt.Target } : null;
-        planKey = ignore == null ? SubsKey() : "";
-        if (planner.Start(b.Sub, stopPoint, ignore, FloorY(leg))) { phase = Phase.Planning; waitStart = (float)Timing.TotalTime; holdPoint = b.Pos; b.Say("PLEASE WAIT"); }
+        // the target we dock at is rock like the rest up to the approach point, 20 m out from its port (left out, the path could
+        // cross its hull: under a station's overhang, the sub stuck); the last line in is checked apart (Arrived)
+        planKey = SubsKey();
+        if (planner.Start(b.Sub, stopPoint, null, FloorY(leg))) { phase = Phase.Planning; waitStart = (float)Timing.TotalTime; holdPoint = b.Pos; b.Say("PLEASE WAIT"); }
     }
 
     // A constraint typed on the TO leg: its path is planned again (a depth limit changes it; a speed limit takes at once).
@@ -366,7 +389,10 @@ public sealed class FlightPlan : IDisposable
         bool dockable = t != null && w.Kind is WptKind.Start or WptKind.End or WptKind.Beacon || (w.Kind == WptKind.Wreck && (leg.Dock ?? b.WrecksDock));
         if (dockable && t != null)
         {
-            var pair = Docking.Pair(b.Sub, t, b.DockPort);
+            // an outpost or a beacon from below, with our upper port; a wreck from above, with our lower port, on its top hatch
+            // (the upper port stays free for the outpost at the end)
+            var side = w.Kind == WptKind.Wreck ? Docking.Side.Bottom : Docking.Side.Top;
+            var pair = Docking.Pair(b.Sub, t, side);
             if (pair != null)
             {
                 var (docked, approach) = Docking.Spots(b.Sub, pair.Value.ours, pair.Value.theirs, 20f * Brain.U);
@@ -374,7 +400,7 @@ public sealed class FlightPlan : IDisposable
                 final = docked;
                 return approach;
             }
-            if (w.Kind == WptKind.Wreck && !quiet) b.Say("WRECK NO DOCK PORT");
+            if (!quiet) b.Say(side == Docking.Side.Bottom ? "NO LOWER DOCK PORT" : "NO UPPER DOCK PORT");
         }
         float off = w.Kind switch { WptKind.Beacon => 30f, WptKind.Cave => 0f, WptKind.Wreck or WptKind.Ruin => 25f, _ => 0f };
         if (t == null && w.Moving)
@@ -413,13 +439,17 @@ public sealed class FlightPlan : IDisposable
                 return Hold(holdPoint);
         }
         if (phase == Phase.Final) return FinalApproach();
-        // follow the path: stay on the line (the point 6 m ahead of where the sub is along it), and slow down before each turn so
+        // follow the path: stay on the line (a point ahead of where the sub is along it), and slow down before each turn so
         // the sub's weight does not carry it wide into the rock
         while (pathIdx < path.Count - 1 && Along(pathIdx) >= 1f) pathIdx++;
         Vector2 end = path[^1];
         float distEnd = Remaining();
-        if (distEnd < 2f * Brain.U && b.Vel.Length() < 0.5f) { Arrived(); return Hold(holdPoint); }
-        Vector2 target = Ahead(6f * Brain.U);
+        // within 5 m and slow (the ballast swings a sub a few metres about its point: within 2 m and slow it may never be at once)
+        if (distEnd < 5f * Brain.U && b.Vel.Length() < 0.5f) { Arrived(); return Hold(holdPoint); }
+        // the point aimed at: 6 s ahead at the speed the sub goes (6 to 30 m). A fixed 6 m turned a few metres off the line at 4 m/s
+        // into 4 m/s up or down, and the ballast's lag into a swing about the line, wider each time, into the rock.
+        float look = MathHelper.Clamp(b.Vel.Length() * 6f, 6f, 30f);
+        Vector2 target = Ahead(look * Brain.U);
         Vector2 dir = target - b.Pos;
         if (dir.LengthSquared() < 1) return Hold(end);
         dir.Normalize();
@@ -427,8 +457,9 @@ public sealed class FlightPlan : IDisposable
         // faster than the leg's speed limit.
         float top = b.Exped ? b.TopSpeed : b.SpdManaged ? b.CruiseMs : Math.Min(Math.Abs(b.SpdT) / 3.6f, b.TopSpeed);
         if (To?.SpdKmh is { } limit) top = Math.Min(top, limit / 3.6f);
-        const float Brake = 0.25f;  // m/s²
-        float v = Math.Min(top, Math.Max(MathF.Sqrt(2f * Brake * distEnd / Brain.U), 0.4f));
+        // m/s²: no harder than 60 % of what the engines can do (at 100 % they give 0.01 x top² m/s²: a Dugong 0.23 m/s²)
+        float brake = Math.Min(0.25f, 0.6f * 0.01f * b.TopSpeed * b.TopSpeed);
+        float v = Math.Min(top, Math.Max(MathF.Sqrt(2f * brake * distEnd / Brain.U), 0.4f));
         // the turns ahead (within 80 m): 1.5 m/s at 45°, 0.6 m/s at 90° and more
         float upTo = Vector2.Distance(b.Pos, path[pathIdx]) / Brain.U;
         for (int i = pathIdx; i < path.Count - 1 && upTo < 80f; i++)
@@ -441,14 +472,16 @@ public sealed class FlightPlan : IDisposable
                 if (turn > 10f)
                 {
                     float corner = MathHelper.Lerp(top, 0.6f, MathHelper.Clamp((turn - 10f) / 80f, 0f, 1f));
-                    v = Math.Min(v, MathF.Sqrt(corner * corner + 2f * Brake * upTo));
+                    v = Math.Min(v, MathF.Sqrt(corner * corner + 2f * brake * upTo));
                 }
             }
             upTo += Vector2.Distance(path[i], path[i + 1]) / Brain.U;
         }
         // close to the rock: slower (the planner's clearance; 1 m/s at 3 m, full speed from 12 m)
         if (planner.ClearanceAt(b.Pos) is { } clr && clr < 12f) v = Math.Min(v, MathHelper.Lerp(1f, top, MathHelper.Clamp((clr - 3f) / 9f, 0f, 1f)));
-        v = Math.Max(v, 0.3f);
+        // at least 0.3 m/s on the way, then slower and slower over the last 2 m, down to nothing at the point (0.3 m/s up to the
+        // point itself carried the sub through it and back, the ballast lagging: a swing of ±8 m beside the rock)
+        v = Math.Min(Math.Max(v, 0.3f), 0.15f * distEnd / Brain.U + 0.03f);
         if (finalSpot != null && distEnd < 20f * Brain.U) v = Math.Min(v, 1.5f);
         Vector2 want = dir * v;
         want = b.Sensors.Avoid(want, v);
@@ -503,9 +536,29 @@ public sealed class FlightPlan : IDisposable
         Leg leg = To;
         if (finalSpot != null && dockPair != null)
         {
-            // the last straight line: does the hull fit there, against the rock?
-            bool? fits = planner.Fits(finalSpot.Value);
-            if (fits == false) { Diag.Log("dock path blocked"); b.Say("DOCK PATH BLOCKED"); phase = Phase.Holding; holdPoint = b.Pos; return; }
+            // the last straight line: does the hull fit all along it? The grid holds the target: checked to 6 m short of the port
+            // (the hull and its 3 m margin clear of it). If not (the planner moved the approach point to open water, or rock stands
+            // between): a path into the docked spot itself, the target left out, then straight in from close by.
+            Vector2 outDir = stopPoint - finalSpot.Value;
+            outDir = outDir.LengthSquared() < 1 ? Vector2.UnitY : Vector2.Normalize(outDir);
+            bool? clear = planner.LineFree(b.Pos, finalSpot.Value + outDir * 6f * Brain.U);
+            // after the path into the port, the last metres (the planner keeps 3 m off the rock: a wreck on the floor) at the
+            // final approach's crawl
+            bool near = dockDirect && Vector2.Distance(finalSpot.Value, b.Pos) < 8f * Brain.U;
+            if (clear == false && !near)
+            {
+                if (!dockDirect && planner.Start(b.Sub, finalSpot.Value, leg?.Wpt.Target is { } tg ? new[] { tg } : null, FloorY(leg), exact: true))
+                {
+                    Diag.Log("final line blocked: a path into the port");
+                    dockDirect = true;
+                    planKey = "";
+                    phase = Phase.Planning;
+                    waitStart = (float)Timing.TotalTime;
+                    holdPoint = b.Pos;
+                    return;
+                }
+                Diag.Log("dock path blocked"); b.Say("DOCK PATH BLOCKED"); phase = Phase.Holding; holdPoint = b.Pos; return;
+            }
             Diag.Log($"final approach to {To?.Wpt.Ident}: port {dockPair.Value.ours.Item.ID} to {dockPair.Value.theirs.Item.Submarine?.Info?.Name} port {dockPair.Value.theirs.Item.ID}");
             phase = Phase.Final;
             return;
@@ -517,11 +570,14 @@ public sealed class FlightPlan : IDisposable
 
     private Vector2 FinalApproach()
     {
-        Vector2 spot = finalSpot ?? b.Pos;
         var pair = dockPair;
+        // a movable wreck sinks to the floor, or slides down a slope, after the plan: the spot from the ports as they are now
+        if (pair is { } pr && !pr.ours.Docked && pr.theirs.Item.Submarine?.PhysicsBody is { BodyType: BodyType.Dynamic })
+            finalSpot = Docking.Spots(b.Sub, pr.ours, pr.theirs, 20f * Brain.U).docked;
+        Vector2 spot = finalSpot ?? b.Pos;
         if (pair != null && (pair.Value.ours.Docked || b.Sub.DockedTo.Contains(pair.Value.theirs.Item.Submarine)))
         {
-            b.Say("DOCKED");
+            b.Say(pair.Value.theirs.Item.Submarine?.PhysicsBody is { BodyType: BodyType.Dynamic } ? "WRECK IN TOW" : "DOCKED");
             holdPoint = b.Pos;
             Next(To);
             return Vector2.Zero;
@@ -549,8 +605,27 @@ public sealed class FlightPlan : IDisposable
         Vector2 d = (spot - b.Pos) / Brain.U;
         float dist = d.Length();
         if (dist < 0.05f) return Vector2.Zero;
-        float v = Math.Min(1.0f, Math.Max(0.2f, dist * 0.2f));
-        return Vector2.Normalize(d) * v - b.Vel * 0.2f;
+        if (pair == null)
+        {
+            float v = Math.Min(1.0f, Math.Max(0.2f, dist * 0.2f));
+            return Vector2.Normalize(d) * v - b.Vel * 0.2f;
+        }
+        // along their port's axis, as fast as braking at 0.08 m/s² allows (up to 1.5 m/s: it crept the whole 20 m at 0.8 m/s);
+        // across it, the side error taken out on its own
+        Vector2 ax = Docking.SideOf(pair.Value.theirs, pair.Value.theirs.Item.Submarine) switch
+        {
+            Docking.Side.Top => -Vector2.UnitY, Docking.Side.Bottom => Vector2.UnitY, Docking.Side.Left => Vector2.UnitX, _ => -Vector2.UnitX,
+        };
+        float along = Vector2.Dot(d, ax);
+        Vector2 lat = d - along * ax;
+        float va = MathF.Sign(along) * Math.Min(1.5f, Math.Max(0.15f, MathF.Sqrt(2f * 0.08f * Math.Abs(along))));
+        float l = lat.Length();
+        // lined up first: no closer than 3 m until within 40 % of the ports' reach across (pressed against a station's hull a few
+        // decimetres off, the contact holds the sub there, just out of reach)
+        var tp = pair.Value.theirs;
+        float reach = (tp.IsHorizontal ? tp.DistanceTolerance.Y : tp.DistanceTolerance.X) / Brain.U;
+        if (l > 0.4f * reach && along < 3.5f) va = MathHelper.Clamp((along - 3f) * 0.3f, -0.3f, 0.3f);
+        return ax * va + (l > 0.01f ? lat * (Math.Min(0.6f, 0.4f * l) / l) : Vector2.Zero);
     }
 
     // The leg is done: at a DISCONTINUITY the sub holds until it is cleared; otherwise the next leg.

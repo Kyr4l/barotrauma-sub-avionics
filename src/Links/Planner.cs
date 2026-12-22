@@ -79,7 +79,9 @@ public sealed class Planner : IDisposable
 
     // Starts a plan from the sub to the goal. Returns false while another one runs. floorY: the world Y the hull's lowest point
     // should stay above (a leg's depth limit), or null.
-    public bool Start(Submarine sub, Vector2 goal, IEnumerable<Submarine> ignore = null, float? floorY = null)
+    // exact: the goal is a docked spot, moved only if the hull does not fit there (not for want of room around it), and no plan
+    // at all if the hull there would be in the rock.
+    public bool Start(Submarine sub, Vector2 goal, IEnumerable<Submarine> ignore = null, float? floorY = null, bool exact = false)
     {
         if (Busy || Level.Loaded == null || sub == null) return false;
         var level = Level.Loaded;
@@ -146,7 +148,7 @@ public sealed class Planner : IDisposable
 
         cancel = new CancellationTokenSource();
         var token = cancel.Token;
-        job = Task.Run(() => Run(polys, hulls, ownHull, x0, y0, x1, y1, cell, start, goal, floorY, token), token);
+        job = Task.Run(() => Run(polys, hulls, ownHull, x0, y0, x1, y1, cell, start, goal, floorY, exact, token), token);
         return true;
     }
 
@@ -185,7 +187,7 @@ public sealed class Planner : IDisposable
     // ---------------------------------------------------------------- background thread
 
     private Result Run(List<Polygon> polys, List<Vector2[]> hulls, Vector2[] ownHull, float x0, float y0, float x1, float y1,
-        float cell, Vector2 start, Vector2 goal, float? floorY, CancellationToken token)
+        float cell, Vector2 start, Vector2 goal, float? floorY, bool exact, CancellationToken token)
     {
         var grid = new Grid { X0 = x0, Y0 = y0, C = cell, W = (int)Math.Ceiling((x1 - x0) / cell), H = (int)Math.Ceiling((y1 - y0) / cell) };
         grid.Rock = new byte[grid.W * grid.H];
@@ -224,7 +226,7 @@ public sealed class Planner : IDisposable
         lastSpace = space;
         costBuf = null;
         fromBuf = null;
-        return Search(grid, space, start, goal, floorY, token);
+        return Search(grid, space, start, goal, floorY, token, exact);
     }
 
     // The lowest row the sub's centre can be in with its hull's lowest point above floorY; int.MinValue: no limit.
@@ -235,7 +237,7 @@ public sealed class Planner : IDisposable
         return (int)MathF.Ceiling((fy - grid.Y0) / grid.C - 0.5f - bottom);
     }
 
-    private Result Search(Grid grid, SpaceCache space, Vector2 start, Vector2 goal, float? floorY, CancellationToken token)
+    private Result Search(Grid grid, SpaceCache space, Vector2 start, Vector2 goal, float? floorY, CancellationToken token, bool exact = false)
     {
         int floorRow = FloorRow(grid, floorY);
         var s = grid.CellOf(start);
@@ -248,7 +250,10 @@ public sealed class Planner : IDisposable
             s = near.Value;
         }
         bool reached = true;
-        if (!space.Free(g.x, g.y) || space.Clearance(g.x, g.y) < StopClearM)
+        // a docked spot where the hull itself would be in the rock (a movable wreck sunk into a hollow): no plan. Only Free's 3 m
+        // margin in the way (a spot just over a wreck on the floor): moved to open water as any goal, the rest flown straight.
+        if (exact && space.Clearance(g.x, g.y) < 0.5f) return new Result { Problem = "DOCK PATH BLOCKED" };
+        if (!space.Free(g.x, g.y) || !exact && space.Clearance(g.x, g.y) < StopClearM)
         {
             var near = space.Nearest(g.x, g.y, (int)(6000f / grid.C), StopClearM) ?? space.Nearest(g.x, g.y, (int)(6000f / grid.C));
             if (near == null) { reached = false; }
@@ -539,6 +544,15 @@ public sealed class Planner : IDisposable
         if (g?.Dist == null || g.Outline == null) return null;
         var (x, y) = g.CellOf(centre);
         return g.Clearance(x, y);
+    }
+
+    // Whether the hull (margin included) fits all along the straight line from a to b, on the last grid. Null: no grid yet.
+    public bool? LineFree(Vector2 a, Vector2 b)
+    {
+        Grid g = LastGrid;
+        SpaceCache space = lastSpace;
+        if (g == null || space == null) return null;
+        return space.Line(g.CellOf(a), g.CellOf(b));
     }
 
     // Whether the hull (relative points) fits at the given centre on the last grid, margin included. Null: no grid yet.

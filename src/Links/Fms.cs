@@ -382,8 +382,6 @@ public static class Fms
 
     // ---- SURV
 
-    private static readonly string[] Ports = { "AUTO", "TOP", "BOTTOM", "LEFT", "RIGHT" };
-
     private static void SurvKey(View v, Brain b, Character c, bool left, int n)
     {
         if (b == null) { v.Msg = "MCDU NOT AVAIL"; return; }
@@ -396,7 +394,6 @@ public static class Fms
                 break;
             case (false, 1): b.HostileMode = (Hostiles)(((int)b.HostileMode + 1) % 3); break;
             case (true, 2): b.WrecksDock = !b.WrecksDock; break;
-            case (false, 2): b.DockPort = Ports[(Array.IndexOf(Ports, b.DockPort) + 1) % Ports.Length]; break;
             case (true, 3):
             case (true, 4):
                 if (!int.TryParse(v.Scratch.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int pct) || pct < 10 || pct > 100) { v.Msg = "ENTRY OUT OF RANGE"; return; }
@@ -419,8 +416,8 @@ public static class Fms
         s.Left(1, " TCAS").Right(1, "HOSTILES ").Small(1);
         s.Left(2, b.Link.Tcas == null ? "<NOT AVAIL" : "<" + TcasUnit.ModeName(b.Link.Tcas.Mode), b.Link.Tcas == null ? 'a' : 'g');
         s.Right(2, (b.HostileMode switch { Hostiles.Avoid => "AVOID", Hostiles.WarnOnly => "WARN ONLY", _ => "OFF" }) + ">", 'g');
-        s.Left(3, " WRECKS").Right(3, "DOCK PORT ").Small(3);
-        s.Left(4, b.WrecksDock ? "<DOCK" : "<STANDOFF", 'g').Right(4, b.DockPort + ">", 'g');
+        s.Left(3, " WRECKS").Small(3);
+        s.Left(4, b.WrecksDock ? "<DOCK" : "<STANDOFF", 'g');
         s.Left(5, " SPD CLOSING").Right(5, "REVERSE ").Small(5);
         s.Left(6, $"[{b.SpdClosing}]%", 'c').Right(6, b.Reverse ? "ON>" : "OFF>", 'g');
         s.Left(7, " SPD NOT CLOSING").Small(7);

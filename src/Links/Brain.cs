@@ -6,6 +6,7 @@
 using System.Globalization;
 using Barotrauma;
 using Barotrauma.Items.Components;
+using FarseerPhysics;
 using Microsoft.Xna.Framework;
 
 namespace McduCompanion.Links;
@@ -44,7 +45,6 @@ public sealed class Brain : IDisposable
     // ---- settings (SURV)
     public Hostiles HostileMode = Hostiles.Avoid;
     public bool WrecksDock = true;
-    public string DockPort = "AUTO";  // AUTO, TOP, BOTTOM, LEFT, RIGHT
     public int SpdClosing = 60, SpdNotClosing = 50;
     public bool Reverse = true;
 
@@ -90,10 +90,11 @@ public sealed class Brain : IDisposable
     private bool stopOnce;
     private bool heldByGame;       // a stop: the terminal's own autopilot holds the point (set by the Link AP)
 
-    // velocity control: per-axis integral; across, the top speed from the game's physics (TopSpeed); up and down, how fast the
-    // ballast moves the sub at 100 % (learnt)
+    // velocity control: per-axis integral; across, the top speed from the game's physics (TopSpeed); up and down, the ballast's
+    // pull from the buoyancy (Control)
     private Vector2 integral;
-    private Vector2 vmax = new(6f, 3f);  // x: only until the engines are known
+    public Vector2 Want { get; private set; }  // the velocity last asked of the helm (m/s)
+    private Vector2 vmax = new(6f, 3f);  // x: the top speed only until the engines are known
     private Vector2 lastVel;
     private float physTop;               // m/s at full throttle, from the engines' force and the water's drag (0: unknown)
     private float topK = 1f;             // what the sub really does over what the physics says (helm skill, talents, tinkering)
@@ -111,9 +112,9 @@ public sealed class Brain : IDisposable
         {
             float dt = senseTimer;
             senseTimer = 0;
+            EstimateTop();
             Plan.Update(dt);
             Fuel.Update(dt, engines);
-            EstimateTop();
             if (Link.Working) Sensors.Update(dt);
             ReactorLink(dt);
             Publish();
@@ -206,6 +207,8 @@ public sealed class Brain : IDisposable
     public void SetLat(Lateral lat)
     {
         Lat = lat;
+        // NAV with the SPD knob untouched: the managed speed (the speed AP1 took from the sub is 0 at rest, and NAV would not move)
+        if (lat == Lateral.Nav && Ap && !Touched && !SpdManaged && Math.Abs(SpdT) < 1f) SpdManaged = true;
         if (lat == Lateral.Nav && Ap) Plan.Activate();  // AP off: NAV is armed, AP1 starts it
     }
 
@@ -333,6 +336,7 @@ public sealed class Brain : IDisposable
         }
         if (heldByGame) { heldByGame = false; Vanilla.Hold(Steering, false); sending = false; }
         Vector2 cmd = Control(want, dt);
+        Want = want;
         // the terminal stores the signal with y turned over, clamped to 100
         Vector2 signal = new(MathHelper.Clamp(cmd.X, -100, 100), MathHelper.Clamp(-cmd.Y, -100, 100));
         lastSent = new Vector2(signal.X, -signal.Y);
@@ -382,21 +386,33 @@ public sealed class Brain : IDisposable
         // the signal is engine force (x) and ballast (y): mostly feed-forward, soft corrections (the ballast lags: softer still)
         integral += new Vector2(err.X * 3f, err.Y * 1f) * dt;
         integral = Vector2.Clamp(integral, new Vector2(-30), new Vector2(30));
-        // across: the throttle for a speed goes with its square (drag ~ v²); up and down, the ballast, as it was
+        // across: the throttle for a speed goes with its square (drag ~ v²), and the error is closed in about 2.5 s with the force
+        // it takes (at 100 % the engines push 0.01 x mass x top², so 1 % gives 0.0001 x top² m/s²)
         float top = Math.Max(TopSpeed, 0.3f), r = want.X / top;
-        Vector2 cmd = new(
-            MathF.Sign(r) * r * r * 100f + err.X / top * 35f + integral.X,
-            want.Y / vmax.Y * 100f + err.Y / vmax.Y * 15f + integral.Y);
+        float cmdX = MathF.Sign(r) * r * r * 100f + err.X * 100f / (2.5f * 0.01f * top * top) + integral.X;
+        // up and down, the ballast sets an acceleration, not a speed: with SubmarineBody's buoyancy (0.07 - water/volume, doubled
+        // when light) and the tanks sized for the neutral level n, 1 % of signal gives 0.014 m/s² up and 0.007 x (1 - n) / n down,
+        // whatever the sub. The error closed in 2.5 s, plus what the water's drag (0.05 v² up and down) takes at the speed wanted.
+        // (Feed-forward from a learnt top speed, as before, swung a slow-pumping sub ±8 m about its stop.)
+        // With a tow (or water where there should be none) the pull is shared over both hulls (x ownVolume / volume), and the fill
+        // that holds us level is no longer n: the signal starts from that fill (TrimFill) instead of 0.
+        float n = MathHelper.Clamp(Steering?.NeutralBallastLevel ?? 0.5f, 0.1f, 0.9f);
+        float share = volShare > 0 ? volShare : 1f;
+        float PerPct(float a) => (a >= 0 ? 0.014f : 0.007f * (1f - n) / n) * share;
+        float fill = float.IsNaN(TrimFill) ? n : MathHelper.Clamp(TrimFill, 0f, 1f);
+        float trim = fill < n ? (n - fill) / n * 100f : -(fill - n) / (1f - n) * 100f;
+        float ff = MathF.Sign(want.Y) * 0.05f * want.Y * want.Y, accY = err.Y / 2.5f;
+        Vector2 cmd = new(cmdX, trim + ff / PerPct(ff) + accY / PerPct(accY) + integral.Y);
         Vector2 acc = (v - lastVel) / Math.Max(dt, 0.01f);
         lastVel = v;
         // learn what the physics misses while the speed holds steady, at any throttle worth the name
         float t = Math.Min(Math.Abs(cmd.X), 100f) / 100f;
-        if (physTop > 0 && t > 0.2f && Math.Abs(acc.X) < 0.05f && Math.Abs(v.X) > 0.3f && Math.Sign(v.X) == Math.Sign(cmd.X))
+        // steady: under 5 % of what the engines can do (a fixed 0.05 m/s² is a third of a Typhon's all: learnt while speeding up)
+        float steady = physTop > 0 ? 0.05f * 0.01f * physTop * physTop : 0.05f;
+        if (physTop > 0 && t > 0.2f && Math.Abs(acc.X) < steady && Math.Abs(v.X) > 0.3f && Math.Sign(v.X) == Math.Sign(cmd.X))
             topK = MathHelper.Clamp(MathHelper.Lerp(topK, Math.Abs(v.X) / (physTop * MathF.Sqrt(t)), 0.05f), 0.4f, 2.5f);
         else if (physTop <= 0 && Math.Abs(cmd.X) > 60 && Math.Abs(acc.X) < 0.05f && Math.Sign(v.X) == Math.Sign(cmd.X))
             vmax.X = MathHelper.Clamp(MathHelper.Lerp(vmax.X, Math.Abs(v.X) / MathF.Sqrt(t), 0.1f), 1f, 30f);
-        if (Math.Abs(cmd.Y) > 60 && Math.Abs(acc.Y) < 0.05f && Math.Sign(v.Y) == Math.Sign(cmd.Y))
-            vmax.Y = MathHelper.Clamp(MathHelper.Lerp(vmax.Y, Math.Abs(v.Y) * 100f / Math.Min(Math.Abs(cmd.Y), 100f), 0.1f), 0.5f, 30f);
         if (Math.Abs(cmd.X) >= 100) integral.X -= err.X * dt * 3f;  // no wind-up against the stop
         if (Math.Abs(cmd.Y) >= 100) integral.Y -= err.Y * dt * 1f;
         return cmd;
@@ -419,8 +435,54 @@ public sealed class Brain : IDisposable
             float condition = e.Item.MaxCondition <= 0 ? 0 : e.Item.Condition / e.Item.MaxCondition;
             force += 100f * e.MaxForce * 0.1f * MathHelper.Lerp(0.5f, 2f, condition);
         }
-        float mass = Sub.SubBody?.Body?.Mass ?? 0;
+        // the water holds back every hull we pull: a wreck in tow, a drone docked to us
+        float mass = 0;
+        foreach (Submarine s in Sub.GetConnectedSubs())
+            if (s == Sub || s.PhysicsBody is { BodyType: BodyType.Dynamic }) mass += s.SubBody?.Body?.Mass ?? 0;
         physTop = force > 0 && mass > 0 ? MathHelper.Clamp(MathF.Sqrt(force / (0.01f * mass)), 0.3f, 40f) : 0;
+        Trim();
+    }
+
+    // ---------------------------------------------------------------- tow and trim
+
+    // A sub docked to us whose body moves with ours: a wreck made movable (the Workshop mod Movable and Sellable Wrecks), or
+    // another crew's sub. Not a drone or shuttle of ours, not an outpost, a beacon or a vanilla wreck (their bodies are static).
+    public Submarine Tow { get; private set; }
+
+    // The ballast fill that makes us and everything docked to us neutral (NaN: no nav terminal). SubmarineBody pools the
+    // buoyancy over all connected subs with a dynamic body: 0.07 - water / volume, the same pull on each. The sub alone, dry, is
+    // neutral at its NeutralBallastLevel n, so its tanks hold about 0.07 x its volume at n; a tow adds its volume (wanting 7 %
+    // water of its own) and its water, and water in our dry rooms counts as well. Over 1: too heavy to hold up; under 0: too
+    // light to hold down.
+    public float TrimFill { get; private set; } = float.NaN;
+    private float volShare;  // our volume over all that floats with us
+
+    private void Trim()
+    {
+        Tow = null;
+        if (Steering == null) { TrimFill = float.NaN; volShare = 0; return; }
+        var connected = Sub.GetConnectedSubs().ToHashSet();
+        foreach (Submarine s in connected)
+            if (s != Sub && s.PhysicsBody is { BodyType: BodyType.Dynamic } && s.Info?.Type != SubmarineType.Player) { Tow = s; break; }
+        float ownVol = 0, otherVol = 0, otherWater = 0;
+        foreach (Hull h in Hull.HullList)
+        {
+            if (h.Submarine == null || !connected.Contains(h.Submarine)) continue;
+            if (h.Submarine == Sub)
+            {
+                ownVol += h.Volume;
+                if (!h.IsWetRoom) otherWater += h.WaterVolume;  // ballast tanks and airlocks are ours to fill
+            }
+            else if (h.Submarine.PhysicsBody is { BodyType: BodyType.Dynamic })
+            {
+                otherVol += h.Volume;
+                otherWater += h.WaterVolume;
+            }
+        }
+        if (ownVol <= 0) { TrimFill = float.NaN; volShare = 0; return; }
+        float n = MathHelper.Clamp(Steering.NeutralBallastLevel, 0.1f, 0.9f);
+        TrimFill = n * (1f + (0.07f * otherVol - otherWater) / (0.07f * ownVol));
+        volShare = ownVol / (ownVol + otherVol);
     }
 
     // ---------------------------------------------------------------- reactor
