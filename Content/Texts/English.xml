@@ -1,13 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <infotexts language="English" nowhitespace="false" translatedname="English">
-  <entityname.mcdulink>MCDU</entityname.mcdulink>
-  <entitydescription.mcdulink>The sub's flight computer: autopilot, flight plan, reactor control. Wire power_in to the grid and helm_out to the nav terminal's velocity_in. For reactor control, also fission_out to the reactor's set_fissionrate and turbine_out to its set_turbineoutput. An FCU and a TCAS plug into fcu_in and tcas_in.</entitydescription.mcdulink>
-  <entityname.fculink>FCU</entityname.fculink>
+  <entityname.mcdulink>MCDU (Olive)</entityname.mcdulink>
+  <entityname.mcdulink_navy>MCDU (Navy Grey)</entityname.mcdulink_navy>
+  <entityname.mcdulink_black>MCDU (Black)</entityname.mcdulink_black>
+  <entitydescription.mcdulink>The sub's navigation computer: autopilot, voyage plan, reactor control. Wire power_in to the grid and helm_out to the nav terminal's velocity_in. For reactor control, also fission_out to the reactor's set_fissionrate and turbine_out to its set_turbineoutput. An FCU and a TCAS plug into fcu_in and tcas_in.</entitydescription.mcdulink>
+  <entityname.fculink>FCU (Olive)</entityname.fculink>
+  <entityname.fculink_navy>FCU (Navy Grey)</entityname.fculink_navy>
+  <entityname.fculink_black>FCU (Black)</entityname.fculink_black>
   <entitydescription.fculink>Autopilot knobs and buttons (speed, heading, depth, AP, docking). Wire power_in to the grid and data_out to the MCDU's fcu_in.</entitydescription.fculink>
-  <entityname.tcasunit>TCAS</entityname.tcasunit>
+  <entityname.tcasunit>TCAS (Olive)</entityname.tcasunit>
+  <entityname.tcasunit_navy>TCAS (Navy Grey)</entityname.tcasunit_navy>
+  <entityname.tcasunit_black>TCAS (Black)</entityname.tcasunit_black>
   <entitydescription.tcasunit>Traffic warning: TA at 40 m, the autopilot steers away at 20 m. Wire power_in to the grid and data_out to the MCDU's tcas_in.</entitydescription.tcasunit>
-  <entityname.linkremote>Pilot Remote</entityname.linkremote>
-  <entitydescription.linkremote>Use to switch it on or off. On: you fly the sub from anywhere aboard, with MCDU, FCU and TCAS panels on screen. Needs an MCDU on the sub and a battery cell; free up to 100 m.</entitydescription.linkremote>
+  <entityname.linkremote>Pilot Remote (Olive)</entityname.linkremote>
+  <entityname.linkremote_navy>Pilot Remote (Navy Grey)</entityname.linkremote_navy>
+  <entityname.linkremote_black>Pilot Remote (Black)</entityname.linkremote_black>
+  <entitydescription.linkremote>Use to switch it on or off. On: you drive the sub from anywhere aboard, with MCDU, FCU and TCAS panels on screen. Needs an MCDU on the sub and a battery cell; free up to 100 m.</entitydescription.linkremote>
   <connection.links.fcuin>fcu_in</connection.links.fcuin>
   <connection.links.tcasin>tcas_in</connection.links.tcasin>
   <connection.links.helmout>helm_out</connection.links.helmout>
@@ -16,9 +24,13 @@
   <connection.links.feedingout>feeding_out</connection.links.feedingout>
   <connection.links.containmentout>containment_out</connection.links.containmentout>
   <connection.links.dataout>data_out</connection.links.dataout>
-  <entityname.ecam>ECAM</entityname.ecam>
+  <entityname.ecam>ECAM (Olive)</entityname.ecam>
+  <entityname.ecam_navy>ECAM (Navy Grey)</entityname.ecam_navy>
+  <entityname.ecam_black>ECAM (Black)</entityname.ecam_black>
   <entitydescription.ecam>The sub's warnings: alerts with what to do, and pages for the engine, reactor, power, ballast, hull, doors and weapons. Wire power_in to the grid. For sound, wire warning_out and caution_out to an ECAM speaker's warning_in and caution_in.</entitydescription.ecam>
-  <entityname.ecamspeaker>ECAM Speaker</entityname.ecamspeaker>
+  <entityname.ecamspeaker>ECAM Speaker (Olive)</entityname.ecamspeaker>
+  <entityname.ecamspeaker_navy>ECAM Speaker (Navy Grey)</entityname.ecamspeaker_navy>
+  <entityname.ecamspeaker_black>ECAM Speaker (Black)</entityname.ecamspeaker_black>
   <entitydescription.ecamspeaker>Sounds the ECAM's warning and caution chimes. Wire power_in to the grid, and warning_in and caution_in to the ECAM's warning_out and caution_out. Volume in its window.</entitydescription.ecamspeaker>
   <connection.links.warningout>warning_out</connection.links.warningout>
   <connection.links.cautionout>caution_out</connection.links.cautionout>
@@ -34,4 +46,61 @@
   <connection.apu.masterin>master_in</connection.apu.masterin>
   <connection.apu.startin>start_in</connection.apu.startin>
   <connection.apu.setmaxoutput>set_max_output</connection.apu.setmaxoutput>
+  <!-- device windows and mod settings (src/Links/Loc.cs: the tag is the English, letters and digits only) -->
+  <subavionics.ui.pilotremote>PILOT REMOTE</subavionics.ui.pilotremote>
+  <subavionics.ui.tcasunit>TCAS UNIT</subavionics.ui.tcasunit>
+  <subavionics.ui.ecamspeaker>ECAM SPEAKER</subavionics.ui.ecamspeaker>
+  <subavionics.ui.power>Power</subavionics.ui.power>
+  <subavionics.ui.mode>Mode</subavionics.ui.mode>
+  <subavionics.ui.helmwire>HELM WIRE</subavionics.ui.helmwire>
+  <subavionics.ui.supply>SUPPLY</subavionics.ui.supply>
+  <subavionics.ui.display>DISPLAY</subavionics.ui.display>
+  <subavionics.ui.contacts>CONTACTS</subavionics.ui.contacts>
+  <subavionics.ui.nearest>NEAREST</subavionics.ui.nearest>
+  <subavionics.ui.status>STATUS</subavionics.ui.status>
+  <subavionics.ui.battery>BATTERY</subavionics.ui.battery>
+  <subavionics.ui.signal>SIGNAL</subavionics.ui.signal>
+  <subavionics.ui.draw>DRAW</subavionics.ui.draw>
+  <subavionics.ui.vol>VOL</subavionics.ui.vol>
+  <subavionics.ui.limit>LIMIT</subavionics.ui.limit>
+  <subavionics.ui.off>OFF</subavionics.ui.off>
+  <subavionics.ui.on>ON</subavionics.ui.on>
+  <subavionics.ui.notwired>NOT WIRED</subavionics.ui.notwired>
+  <subavionics.ui.notfixed>NOT FIXED</subavionics.ui.notfixed>
+  <subavionics.ui.nopower>NO POWER</subavionics.ui.nopower>
+  <subavionics.ui.test>TEST</subavionics.ui.test>
+  <subavionics.ui.lowpower>LOW POWER</subavionics.ui.lowpower>
+  <subavionics.ui.avail>AVAIL</subavionics.ui.avail>
+  <subavionics.ui.ok>OK</subavionics.ui.ok>
+  <subavionics.ui.check>CHECK</subavionics.ui.check>
+  <subavionics.ui.low>LOW</subavionics.ui.low>
+  <subavionics.ui.normal>NORMAL</subavionics.ui.normal>
+  <subavionics.ui.linked>LINKED</subavionics.ui.linked>
+  <subavionics.ui.linklost>LINK LOST</subavionics.ui.linklost>
+  <subavionics.ui.nobatt>NO BATT</subavionics.ui.nobatt>
+  <subavionics.ui.notallowed>NOT ALLOWED</subavionics.ui.notallowed>
+  <subavionics.ui.nomcdu>NO MCDU</subavionics.ui.nomcdu>
+  <subavionics.ui.none>NONE</subavionics.ui.none>
+  <subavionics.ui.apufire>APU FIRE</subavionics.ui.apufire>
+  <subavionics.ui.shutdownfuel>SHUT DOWN: FUEL</subavionics.ui.shutdownfuel>
+  <subavionics.ui.shutdownnoair>SHUT DOWN: NO AIR</subavionics.ui.shutdownnoair>
+  <subavionics.ui.shutdownwater>SHUT DOWN: WATER</subavionics.ui.shutdownwater>
+  <subavionics.ui.shutdownfire>SHUT DOWN: FIRE</subavionics.ui.shutdownfire>
+  <subavionics.ui.shutdownegt>SHUT DOWN: EGT</subavionics.ui.shutdownegt>
+  <subavionics.ui.shutdowndamage>SHUT DOWN: DAMAGE</subavionics.ui.shutdowndamage>
+  <subavionics.ui.flapopening>FLAP OPENING</subavionics.ui.flapopening>
+  <subavionics.ui.flapopen>FLAP OPEN</subavionics.ui.flapopen>
+  <subavionics.ui.starting>STARTING</subavionics.ui.starting>
+  <subavionics.ui.availgen0>AVAIL  GEN {0} %</subavionics.ui.availgen0>
+  <subavionics.ui.cooling0s>COOLING {0} S</subavionics.ui.cooling0s>
+  <subavionics.ui.spooldown>SPOOL DOWN</subavionics.ui.spooldown>
+  <subavionics.ui.dashedpathgrey>Dashed path grey</subavionics.ui.dashedpathgrey>
+  <subavionics.ui.apusoundsnowhine>APU sounds: no whine</subavionics.ui.apusoundsnowhine>
+  <subavionics.ui.mcducompanionport>MCDU companion port</subavionics.ui.mcducompanionport>
+  <subavionics.ui.reconnectattempts>Reconnect attempts</subavionics.ui.reconnectattempts>
+  <subavionics.ui.retryeverys>Retry every (s)</subavionics.ui.retryeverys>
+  <subavionics.ui.reconnectnow>Reconnect now</subavionics.ui.reconnectnow>
+  <subavionics.ui.panelswithcompanion>Panels with companion</subavionics.ui.panelswithcompanion>
+  <subavionics.ui.remoterangem>Remote range (m)</subavionics.ui.remoterangem>
+  <!-- end of device windows -->
 </infotexts>

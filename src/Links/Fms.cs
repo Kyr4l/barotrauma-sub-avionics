@@ -155,7 +155,7 @@ public static class Fms
     private static void FplnKey(View v, Brain b, Character c, bool left, int n)
     {
         if (b == null) { v.Msg = "MCDU NOT AVAIL"; return; }
-        if (!left) return;
+        if (!left) { if (n <= 5) ConstraintKey(v, b, c, n); return; }
         if (n == 6) { if (b.Plan.Legs.Count > 0) { v.LatRev = b.Plan.Legs.Count - 1; v.Page = "latrev"; } return; }
         var entries = Entries(b);
         int idx = v.Scroll + n - 1;
@@ -180,6 +180,57 @@ public static class Fms
         v.Page = "latrev";
     }
 
+    // R1-R5 on a waypoint: its leg's constraints, Airbus style. "15/" no faster than 15 km/h on the leg to it, "/2500" the hull no
+    // deeper than 2500 m on it ("/-2500" too), "15/2500" both; CLR takes them away.
+    private static void ConstraintKey(View v, Brain b, Character c, int n)
+    {
+        var entries = Entries(b);
+        int idx = v.Scroll + n - 1;
+        if (idx >= entries.Count || entries[idx].Disc || v.Scratch == "") return;
+        if (!Need(v, b, c)) return;
+        int legIndex = entries[idx].Leg;
+        Leg leg = b.Plan.Legs[legIndex];
+        if (v.Scratch == "CLR")
+        {
+            Take(v);
+            bool hadDepth = leg.MaxDepthM != null;
+            leg.SpdKmh = null;
+            leg.MaxDepthM = null;
+            b.Plan.ConstraintChanged(legIndex, hadDepth);
+            return;
+        }
+        string why = ParseConstraint(v.Scratch.Trim(), out int? spd, out float? depth);
+        if (why != null) { v.Msg = why; return; }
+        Take(v);
+        if (spd != null) leg.SpdKmh = spd;
+        if (depth != null) leg.MaxDepthM = depth;
+        b.Plan.ConstraintChanged(legIndex, depth != null);
+    }
+
+    // "spd/", "/depth" or "spd/depth": a speed of 1-99 km/h, a depth of 10-9999 m (its sign is ignored). Null when right.
+    public static string ParseConstraint(string text, out int? spd, out float? depth)
+    {
+        spd = null;
+        depth = null;
+        int slash = text.IndexOf('/');
+        if (slash < 0 || text.IndexOf('/', slash + 1) >= 0) return "FORMAT ERROR";
+        string a = text[..slash].Trim(), d = text[(slash + 1)..].Trim().TrimStart('+', '-');
+        if (a == "" && d == "") return "FORMAT ERROR";
+        if (a != "")
+        {
+            if (!int.TryParse(a, NumberStyles.None, CultureInfo.InvariantCulture, out int k)) return "FORMAT ERROR";
+            if (k < 1 || k > 99) return "ENTRY OUT OF RANGE";
+            spd = k;
+        }
+        if (d != "")
+        {
+            if (!float.TryParse(d, NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out float m)) return "FORMAT ERROR";
+            if (m < 10f || m > 9999f) return "ENTRY OUT OF RANGE";
+            depth = MathF.Round(m / 10f) * 10f;
+        }
+        return null;
+    }
+
     private static Rows.Screen FplnPage(View v, Brain b)
     {
         var s = new Rows.Screen();
@@ -199,18 +250,29 @@ public static class Fms
             Wpt w = leg.Wpt;
             float km = b.Plan.DistKm(prev, w.Pos);
             s.Put(2 * k - 1, 1, $"C{FlightPlan.Course(prev, w.Pos):000}  {km:0.0}KM").Small(2 * k - 1);
-            char col = e.Leg == b.Plan.Active ? 'm' : 'g';
-            s.Left(2 * k, w.Ident, col).Put(2 * k, 8, b.Plan.EtaFor(e.Leg), col).Right(2 * k, $"{(int)(b.Plan.SpeedMs * 3.6f)}/{FlightPlan.Alt(w.Pos)}", col);
+            // the TO waypoint white, the others green; constraints magenta (the speed limit, the depth limit), as on an Airbus
+            char col = e.Leg == b.Plan.Active ? 'w' : 'g';
+            s.Left(2 * k, w.Ident, col).Put(2 * k, 8, b.Plan.EtaFor(e.Leg), col);
+            string spd = leg.SpdKmh is { } ks ? ks.ToString(CultureInfo.InvariantCulture) : ((int)(b.Plan.SpeedMs * 3.6f)).ToString(CultureInfo.InvariantCulture);
+            string alt = leg.MaxDepthM is { } md ? Fmt.Alt(-md) : FlightPlan.Alt(w.Pos);
+            int x = W - spd.Length - 1 - alt.Length;
+            s.Put(2 * k, x, spd, leg.SpdKmh != null ? 'm' : col).Put(2 * k, x + spd.Length, "/", col)
+             .Put(2 * k, x + spd.Length + 1, alt, leg.MaxDepthM != null ? 'm' : col);
             prev = w.Pos;
         }
-        s.Left(11, " DEST         TIME  DIST").Small(11);
+        // DEST, its time and distance, and the fuel on board there (EFOB, in rods: amber under half a rod)
+        s.Left(11, " DEST   TIME  DIST  EFOB").Small(11);
         if (b.Plan.Legs.Count > 0)
         {
-            Leg dest = b.Plan.Legs[^1];
+            int last = b.Plan.Legs.Count - 1;
+            Leg dest = b.Plan.Legs[last];
             float km = 0;
             Vector2 at = b.Pos;
             for (int i = b.Plan.Active; i < b.Plan.Legs.Count; i++) { km += b.Plan.DistKm(at, b.Plan.Legs[i].Wpt.Pos); at = b.Plan.Legs[i].Wpt.Pos; }
-            s.Left(12, dest.Wpt.Ident).Put(12, 14, b.Plan.EtaFor(b.Plan.Legs.Count - 1)).Right(12, km.ToString("0.0", CultureInfo.InvariantCulture));
+            string dist = km.ToString("0.0", CultureInfo.InvariantCulture);
+            s.Left(12, Text.Fit(dest.Wpt.Ident, 7)).Put(12, 8, b.Plan.EtaFor(last)).Put(12, 18 - dist.Length, dist);
+            float? efob = b.Plan.EfobFor(last);
+            s.Right(12, efob is { } f ? Math.Min(f, 99.9f).ToString("0.0", CultureInfo.InvariantCulture) : "--.-", efob is < 0.5f ? 'a' : 'w');
         }
         return s;
     }
@@ -342,6 +404,11 @@ public static class Fms
                 if (n == 3) b.SpdClosing = pct; else b.SpdNotClosing = pct;
                 break;
             case (false, 3): b.Reverse = !b.Reverse; if (!b.Reverse && b.SpdT < 0) b.SpdT = 0; break;
+            case (true, 5):
+                if (!int.TryParse(v.Scratch.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int ci) || ci > 99) { v.Msg = "ENTRY OUT OF RANGE"; return; }
+                Take(v);
+                b.CostIndex = ci;
+                break;
         }
     }
 
@@ -358,7 +425,10 @@ public static class Fms
         s.Left(6, $"[{b.SpdClosing}]%", 'c').Right(6, b.Reverse ? "ON>" : "OFF>", 'g');
         s.Left(7, " SPD NOT CLOSING").Small(7);
         s.Left(8, $"[{b.SpdNotClosing}]%", 'c');
-        if (b.Exped) s.Centre(10, "EXPED: WARN ONLY", 'a');
+        // the cost index, and the cruise speed it gives (0: the least fuel a kilometre, 99: the fastest cruise)
+        s.Left(9, " COST INDEX").Right(9, "CRZ SPD ").Small(9);
+        s.Left(10, $"[{b.CostIndex}]", 'c').Right(10, ((int)Math.Round(b.CruiseMs * 3.6f)).ToString(CultureInfo.InvariantCulture) + "KMH", 'g');
+        if (b.Exped) s.Centre(11, "EXPED: WARN ONLY", 'a');
         return s;
     }
 
@@ -542,8 +612,8 @@ public static class Fms
             // Airbus style: PULL flies the selected value, PUSH hands it to NAV (managed). A knob turned while its mode flies
             // changes the target live; otherwise the window shows the new value for 3 s, and a PULL then takes it. With the AP
             // off the knobs choose the modes AP1 engages in.
-            case "SPD_INC": Knob(b, "spd"); b.SpdT = Math.Min(b.SpdT + 1, 99); break;
-            case "SPD_DEC": Knob(b, "spd"); b.SpdT = Math.Max(b.SpdT - 1, b.Reverse ? -99 : 0); break;
+            case "SPD_INC": Knob(b, "spd"); b.SpdT = Math.Min(b.SpdT + 1, b.MaxKmh); break;  // no faster than the sub can go
+            case "SPD_DEC": Knob(b, "spd"); b.SpdT = Math.Max(b.SpdT - 1, b.Reverse ? -b.MaxKmh : 0); break;
             case "SPD_PUSH": b.Touched = true; b.SpdManaged = true; break;
             case "SPD_PULL":
                 b.Touched = true;

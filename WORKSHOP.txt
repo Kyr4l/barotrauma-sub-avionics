@@ -1,9 +1,9 @@
 [h1]Sub Avionics[/h1]
-Airliner-style avionics for your sub: an [b]MCDU[/b] (flight computer), an [b]FCU[/b] (autopilot knobs), a [b]TCAS[/b] (traffic warning), a [b]Pilot Remote[/b] and an [b]ECAM[/b] (the sub's warnings, with a speaker).
+Airliner-style avionics for your sub: an [b]MCDU[/b] (navigation computer), an [b]FCU[/b] (autopilot knobs), a [b]TCAS[/b] (traffic warning), a [b]Pilot Remote[/b] and an [b]ECAM[/b] (the sub's warnings, with a speaker).
 
 [list]
-[*]Autopilot: heading, speed and depth, selected or following the flight plan
-[*]Flight plan of your missions, with pathfinding around the rock
+[*]Autopilot: heading, speed and depth, selected or following the voyage plan
+[*]Voyage plan of your missions, with pathfinding around the rock
 [*]Automatic docking at ports, wrecks and outposts
 [*]Reactor control that matches the load with the least fuel (nuclear and the Home & Harbor singularity reactor)
 [*]ECAM: red and amber alerts with what to do, master warning and caution chimes, system pages, a hull page drawn from your own sub
@@ -31,7 +31,7 @@ All the devices are in the [b]Electrical[/b] category: build them at a fabricato
 Only power_in and helm_out are required. Without the reactor wires the reactor stays on its own automatic control.
 [*][b]Optional: place an FCU and a TCAS.[/b] Wire each one's power_in to the grid, and its data_out to the MCDU: the FCU to fcu_in, the TCAS to tcas_in.
 [*][b]Get a Pilot Remote[/b], put a battery cell in it, and use it to switch it on. You are now the sub's pilot: the MCDU panel shows on the left, the FCU and TCAS panels at the top. No remote? Click the MCDU (or FCU, or TCAS) to open its panel there.
-[*][b]Drive:[/b] press F-PLN on the MCDU to see the flight plan. On the FCU, PUSH the HDG knob (NAV: follow the plan), then press AP1. The sub flies the plan and stops at each objective. At a port, APPR docks or undocks.
+[*][b]Drive:[/b] press F-PLN on the MCDU to see the voyage plan. On the FCU, PUSH the HDG knob (NAV: follow the plan), then press AP1. The sub follows the plan and stops at each objective. At a port, APPR docks or undocks.
 [/olist]
 
 Docking needs no wire: the MCDU works the sub's own docking ports.
@@ -69,14 +69,14 @@ A gas turbine with a 1500 kW generator, between the ethanol generator and a reac
 [/list]
 
 [h2]FCU[/h2]
-PULL a knob: drive the value in its window. PUSH it: follow the flight plan.
+PULL a knob: drive the value in its window. PUSH it: follow the voyage plan.
 [list]
 [*][b]SPD[/b]: speed, km/h. [b]HDG[/b]: heading (360 up, 090 right). [b]ALT[/b]: target depth. [b]V/S[/b]: climb or dive rate.
 [*][b]AP1[/b]: autopilot on / off. [b]AP2[/b]: hold position. [b]A/THR[/b]: the reactor's automatic control. [b]LOC[/b]: active / passive sonar. [b]EXPED[/b]: escape at top speed. [b]APPR[/b]: dock / undock (flashes when a port is in reach).
 [/list]
 
 [h2]MCDU pages[/h2]
-F-PLN (flight plan), DIR TO, REACTOR (PERF), PROG, SURV and MISSIONS (INIT), WAYPOINTS and INDEX (DATA), SONAR (RAD NAV), SUPPLIES (FUEL PRED), ECAM (SEC F-PLN), COMMS (ATC COMM), OUTPOST (AIRPORT), CREW.
+F-PLN (voyage plan), DIR TO, REACTOR (PERF), PROG, SURV and MISSIONS (INIT), WAYPOINTS and INDEX (DATA), SONAR (RAD NAV), SUPPLIES (FUEL PRED), ECAM (SEC F-PLN), COMMS (ATC COMM), OUTPOST (AIRPORT), CREW.
 
 On the REACTOR page: MANAGED (the MCDU matches the load with the least fuel), AUTO (the reactor's own control) or MANUAL.
 

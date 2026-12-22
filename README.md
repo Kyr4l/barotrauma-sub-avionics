@@ -2,15 +2,15 @@
 
 ![Sub Avionics: MCDU, FCU, TCAS, ECAM, Pilot Remote and APU](docs/images/banner.png)
 
-Airliner-style avionics for your sub: an **MCDU** (flight computer), an **FCU** (autopilot knobs), a **TCAS** (traffic warning),
-a **Pilot Remote** and an **ECAM** (the sub's warnings, with a speaker). Fly the sub with a heading / speed / depth autopilot and a flight plan of your objectives, with
+Airliner-style avionics for your sub: an **MCDU** (navigation computer), an **FCU** (autopilot knobs), a **TCAS** (traffic warning),
+a **Pilot Remote** and an **ECAM** (the sub's warnings, with a speaker). Drive the sub with a heading / speed / depth autopilot and a voyage plan of your objectives, with
 pathfinding around the rock, automatic docking at ports, wrecks and outposts, and reactor control.
 
 **No hardware needed.** Everything works with the mouse: the Pilot Remote and the devices themselves open MCDU, FCU and TCAS
 panels on screen. On Linux, the [companion app](https://github.com/Kyr4l/msfs-linux-companion) also puts the pages on a real WINCTRL MCDU and FCU.
 
 Barotrauma 1.15 or later, on Linux, Windows and Mac. The mod adds items, so everyone on a server needs it (the server sends it
-like any item mod). The flight logic runs on the server, or in your game in single player.
+like any item mod). The autopilot logic runs on the server, or in your game in single player.
 
 The companion's side is its [Game API](https://github.com/Kyr4l/msfs-linux-companion/blob/master/docs/GAME_API.md).
 
@@ -24,7 +24,7 @@ All the devices are in the **Electrical** category: build them at a fabricator o
    | MCDU connection | Wire it to | Needed for |
    |---|---|---|
    | `power_in` | the grid (a junction box) | everything |
-   | `helm_out` | the nav terminal's `velocity_in` | flying the sub |
+   | `helm_out` | the nav terminal's `velocity_in` | driving the sub |
    | `fission_out` | the reactor's `set_fissionrate` | reactor control |
    | `turbine_out` | the reactor's `set_turbineoutput` | reactor control |
    | `feeding_out` | a singularity reactor's `set_feedingrate` (Home & Harbor DLC) | that reactor's control |
@@ -35,8 +35,8 @@ All the devices are in the **Electrical** category: build them at a fabricator o
    the FCU to `fcu_in`, the TCAS to `tcas_in`.
 4. **Get a Pilot Remote**, put a battery cell in it, and **use** it to switch it on. You are now the sub's pilot: the MCDU panel
    shows on the left, the FCU and TCAS panels at the top. No remote? Click the MCDU (or FCU, or TCAS) to open its panel there.
-5. **Fly:** press **F-PLN** on the MCDU to see the flight plan (your missions, then the level's end). On the FCU, **PUSH**
-   the HDG knob (NAV: follow the plan), then press **AP1**. The sub flies the plan and stops at each objective. At a port,
+5. **Drive:** press **F-PLN** on the MCDU to see the voyage plan (your missions, then the level's end). On the FCU, **PUSH**
+   the HDG knob (NAV: follow the plan), then press **AP1**. The sub follows the plan and stops at each objective. At a port,
    **APPR** docks or undocks.
 
 Docking needs no wire: the MCDU works the sub's own docking ports.
@@ -66,17 +66,17 @@ Docking needs no wire: the MCDU works the sub's own docking ports.
 - **Device windows:** anyone aboard can open them. The MCDU and FCU windows have Power OFF / ON. The TCAS window has its mode:
   OFF, TA or TA/RA.
 - **At the device, no remote needed:** clicking the MCDU also opens the MCDU panel, the FCU the FCU panel, the TCAS the TCAS
-  panel. While you are at one of them you fly as the remote's pilot does. The autopilot keeps flying when you walk away (as the
+  panel. While you are at one of them you drive as the remote's pilot does. The autopilot keeps driving when you walk away (as the
   nav terminal's own does), until someone turns it off.
-- **MCDU lamp:** dark means nobody flies it. White means a pilot or a player at a device, autopilot off. Green means the
+- **MCDU lamp:** dark means nobody drives it. White means a pilot or a player at a device, autopilot off. Green means the
   autopilot is engaged.
 
 ### Pilot Remote
 
 - **Use** turns the remote on or off. It needs a battery cell; a fulgurium cell lasts twice as long. Left on, it stays on
   from one round to the next: it links again as soon as you are aboard.
-- **Pilot:** while it's on, you are the sub's pilot and fly it from anywhere in range. One pilot per sub; a second remote shows
-  NOT ALLOWED. Turning it off or losing the link leaves the autopilot flying.
+- **Pilot:** while it's on, you are the sub's pilot and drive it from anywhere in range. One pilot per sub; a second remote shows
+  NOT ALLOWED. Turning it off or losing the link leaves the autopilot in charge.
 - **Panels:** while you hold it switched on, an MCDU panel (left), plus FCU and TCAS panels (top) when an FCU or TCAS is wired
   to the MCDU. Click the keys: they do what the real ones do. INIT opens SURV, DATA opens WAYPOINTS. With the
   companion connected the panels stay hidden (setting: **Panels with companion**).
@@ -193,8 +193,8 @@ city and military stores, or made at a fabricator (6 steel, 2 titanium-aluminium
 
 | Key        | Page      | Shows / does                                                            |
 |------------|-----------|-------------------------------------------------------------------------|
-| F-PLN      | F-PLN     | The flight plan                                                         |
-| DIR        | DIR TO    | Fly straight to a waypoint                                              |
+| F-PLN      | F-PLN     | The voyage plan                                                         |
+| DIR        | DIR TO    | Go straight to a waypoint                                               |
 | PERF       | REACTOR   | Reactor control                                                         |
 | PROG       | PROG      | Depth, crush depth, speed, V/S, next waypoint (distance, time), destination, autopilot modes |
 | INIT       | SURV      | TCAS, hostiles, wrecks, dock port, closing speeds, reverse. Press INIT again (or R6, ← →): MISSIONS |
@@ -214,6 +214,13 @@ city and military stores, or made at a fabricator (6 steel, 2 titanium-aluminium
   - Lnn opens a waypoint's LAT REV: HOLD, NEXT WPT, NEW DEST, and for a wreck DOCK / STOP NEAR.
   - Type a waypoint, then Lnn: insert it there.
   - CLR, then Lnn: delete a waypoint or clear a discontinuity.
+  - **Constraints (Rnn on a waypoint), Airbus style:** `15/` no faster than 15 km/h on the leg to it, `/2500` the hull no deeper
+    than 2500 m on that leg (`/-2500` works too), `15/2500` both; CLR, then Rnn takes them away. They show in magenta on the
+    waypoint's line (the TO waypoint is white, the others green). NAV keeps above a depth limit where the rock lets it (a sub
+    already deeper climbs out on the way); where it can't, the MCDU shows DEPTH CSTR NOT MET. The times count the slower legs.
+  - **DEST line:** time, distance and **EFOB**, the reactor fuel left at the destination, in rods (1.0 = one full rod; amber
+    under 0.5). It comes from the burn measured over the last minute, whoever runs the reactor, scaled to each leg's speed; it
+    shows `--.-` for the first 20 s.
   - The path avoids walls with a 3 m margin, for the sub and anything docked to it, and keeps 10 m off the rock where there is
     room. NAV stays on the line, slows down before turns and near the rock.
   - Stops (caves, ruins, the end of a leg) are moved to open water nearby, 6 m around the hull, so divers can get out.
@@ -222,14 +229,18 @@ city and military stores, or made at a fabricator (6 steel, 2 titanium-aluminium
     moves on, and shows MSNn DONE when the mission's marker is gone.
   - **DIVER NEAR:** one of your crew in the water within 12 m of the hull: the autopilot creeps at 0.3 m/s.
   - A wreck is docked with a port that fits; otherwise the MCDU shows DOCK PATH BLOCKED or WRECK NO DOCK PORT.
-- **DIR TO:** pick a waypoint (typed, or from the list), then R6 to fly straight there.
+- **DIR TO:** pick a waypoint (typed, or from the list), then R6 to go straight there.
 - **WAYPOINTS:** every known point: START, END, BCN1, CAVEn, WRKn, RUINn, MSNn. Lnn copies a name to the scratchpad.
 - **SURV:**
   - TCAS mode and hostile handling: AVOID, WARN ONLY or OFF.
   - Wreck docking and the preferred docking port.
   - Speed with a hostile CLOSING (60 %) or NOT CLOSING (50 %).
   - Reverse on / off.
-  - Only passive sonar and sight reveal hostiles; active sonar does not. Avoidance passes on the side of the sub's guns.
+  - **COST INDEX** (L5, 0-99; saved with the sub): 99 gives the fastest cruise (as before), 0 the economic speed, the one that
+    burns the least reactor fuel a kilometre; in between, in proportion. CRZ SPD beside it shows the speed it gives. NAV and the
+    managed speed (SPD pushed) use it; EXPED still runs flat out. The economic speed comes from the game's own rules: the
+    engines draw power with the cube of the speed, and the reactor burns fuel with its load plus about half its output, so a sub
+    with a small engine for its reactor is best run fast, a big engine slow.  - Only passive sonar and sight reveal hostiles; active sonar does not. Avoidance passes on the side of the sub's guns.
 - **REACTOR:** L5 MANAGED (the MCDU sets the reactor to the load, with the least fuel), L6 AUTO (the reactor's own automatic
   control), R6 MANUAL (L2 / R2 set fission and turbine). R5 is power, pressed twice to turn the reactor off. MANAGED and
   MANUAL need the reactor wires (step 2). A/THR on the FCU turns the reactor's own automatic control on and off.
@@ -253,16 +264,16 @@ Edits need the pilot's remote, or being at one of the devices. Anyone with the m
 The FCU panel (or a real WINCTRL FCU through the companion) works while you are the pilot and an FCU is wired to the MCDU.
 Otherwise it shows dashes.
 
-Airbus style: **PULL** flies the value in the window (selected), **PUSH** hands it to the F-PLN (managed). Turning a knob
-changes the target at once when its mode flies; otherwise the window shows the new value for 3 s, and a PULL then takes it.
+Airbus style: **PULL** takes the value in the window (selected), **PUSH** hands it to the F-PLN (managed). Turning a knob
+changes the target at once when its mode is engaged; otherwise the window shows the new value for 3 s, and a PULL then takes it.
 With the autopilot off the knobs choose the modes AP1 engages in. The FCU panel says under each knob what PUSH and PULL do now.
 
 | | Shows | Turn | Push | Pull |
 |---|---|---|---|---|
-| SPD | target speed, km/h (negative is backwards, only with reverse on); dashes when managed | ±1 | managed: cruise speed | the selected speed (in NAV: at most this) |
-| HDG | target heading: 360 up, 090 right, 180 down, 270 left; dashes in NAV | 5° | NAV: fly the F-PLN | fly the heading (no value turned: the current track) |
+| SPD | target speed, km/h, up to what the sub can do (negative is backwards, only with reverse on); dashes when managed | ±1 | managed: cruise speed | the selected speed (in NAV too, slower in turns and near rock) |
+| HDG | target heading: 360 up, 090 right, 180 down, 270 left; dashes in NAV | 5° | NAV: follow the F-PLN | hold the heading (no value turned: the current track) |
 | ALT | target depth, m (negative under water) | 10 m on 100, 100 m on 1000 | go to the depth (in NAV: the F-PLN's path) | go to the depth (leaves NAV for HDG) |
-| V/S | target climb (+) or dive (−), km/h | ±1 | level off (V/S 0) | fly the V/S (no value turned: the current one) |
+| V/S | target climb (+) or dive (−), km/h | ±1 | level off (V/S 0) | hold the V/S (no value turned: the current one) |
 
 With V/S toward the ALT window, ALT is armed and caught there. NAV follows a path that keeps clear of the rock, so a selected
 depth or V/S leaves NAV for HDG on the current track.
@@ -280,11 +291,18 @@ depth or V/S leaves NAV for HDG on the current track.
 V/S, PATH, EXPED), lateral (HDG, NAV, HOLD, APPR, TCAS) and AP1 / AP2, green; armed modes cyan below (NAV while the path is
 planned or the AP is off, ALT, APPR on a leg that ends at a port); grey while the AP is off.
 
-**F-PLN path on the nav terminal:** solid green while NAV flies it. While it does not (AP off, HDG or TCAS), the path NAV would
-fly from where the sub is to the TO waypoint is dashed, as on an Airbus ND: green, or grey with the setting **Dashed path grey**.
+**F-PLN path on the nav terminal:** solid green while NAV follows it. While it does not (AP off, HDG or TCAS), the path NAV would
+follow from where the sub is to the TO waypoint is dashed, as on an Airbus ND: green, or grey with the setting **Dashed path grey**.
 It is planned again after the sub moves 10 m (at most every 4 s), and not while docked to a station.
 
 The TCAS warns (TA) at 40 m and climbs or dives away (RA) at 20 m, measured hull to hull.
+
+## Languages
+
+Item names and descriptions, the device windows and the mod settings come in English, Russian (Русский) and Simplified Chinese
+(中文(简体)), following the game's language. What the avionics screens show (MCDU, FCU, ECAM, the modes on the nav terminal) stays
+in English, as on an airliner, and so do the wires' names. The window and settings texts are written by
+`python3 tools/texts/make_ui_texts.py .` (each text's tag is its English, letters and digits only: `subavionics.ui.notwired`).
 
 ## Settings
 
@@ -330,8 +348,13 @@ text is in `WORKSHOP.txt`.
 
 ## Sprites
 
-`tools/sprites/gen_game_sprites.py` renders the devices from `sprites3.py` with headless Firefox (each drawn on black and on
-white, the alpha from the difference). `tools/sprites/sheet.py` puts them on `Content/Items/links.png` (and the ECAM and its speaker on `ecam.png`).
+The devices (all but the APU) are one family, drawn in `tools/sprites/family/family.py`: each casing is a whole number of the
+editor's 16 px grid squares (MCDU 3 × 4, FCU 4 × 2, TCAS 3 × 2, ECAM 3 × 5, speaker 3 × 1), so they tile into a block or stand
+apart. `tools/sprites/family/make_sheets.sh` renders the parts chosen in the family builder (the code in `render_sheets.py`)
+with headless Firefox (each sheet drawn on black and on white, the alpha from the difference) into
+`Content/Items/avionics_olive.png`, `avionics_navy.png` and `avionics_black.png`: one layout, one sheet per paint. The builder
+itself is `mockup.py` (the design canvas's board), and `make_check.py` checks every combination for text or parts that collide
+or leave the casing.
 The APU's sheet (`Content/Items/apu.png`: the body, its broken look, the fan, its blur, the guard, 8 frames of the flap) comes from
 `tools/sprites/apu/make_sheet.sh` (the parts chosen in the sprite builder, same Firefox method).
 The README's pictures come from those sheets: `python3 tools/readme/make_images.py` writes `docs/images/`.

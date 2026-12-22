@@ -14,7 +14,9 @@ namespace McduCompanion.Links;
 
 public static class Wiring
 {
-    private static readonly HashSet<string> Ours = new(StringComparer.OrdinalIgnoreCase) { "mcdulink", "fculink", "tcasunit", "linkremote", "ecam", "ecamspeaker" };
+    // each in its three paints: Olive has the original identifier, Navy grey and Black end in _navy and _black (Links.xml)
+    private static readonly HashSet<string> Ours = new(new[] { "mcdulink", "fculink", "tcasunit", "linkremote", "ecam", "ecamspeaker" }
+        .SelectMany(i => new[] { i, i + "_navy", i + "_black" }), StringComparer.OrdinalIgnoreCase);
 
     public static void Patch(Harmony harmony)
     {

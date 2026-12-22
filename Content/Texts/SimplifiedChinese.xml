@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Simplified Chinese. What the avionics screens show (MCDU, FCU, ECAM pages) stays in English, as on an airliner; the connection
+     names (power_in, helm_out ...) are the wires' names and stay as they are. A text missing here shows in English. -->
+<infotexts language="Simplified Chinese" nowhitespace="true" translatedname="中文(简体)">
+  <entityname.mcdulink>MCDU 航行计算机（橄榄绿）</entityname.mcdulink>
+  <entityname.mcdulink_navy>MCDU 航行计算机（海军灰）</entityname.mcdulink_navy>
+  <entityname.mcdulink_black>MCDU 航行计算机（黑色）</entityname.mcdulink_black>
+  <entitydescription.mcdulink>潜艇的航行计算机：自动驾驶、航行计划、反应堆控制。将 power_in 接到电网，将 helm_out 接到导航终端的 velocity_in。若要控制反应堆，还需将 fission_out 接到反应堆的 set_fissionrate，将 turbine_out 接到其 set_turbineoutput。FCU 和 TCAS 分别接入 fcu_in 和 tcas_in。</entitydescription.mcdulink>
+  <entityname.fculink>FCU 自动驾驶面板（橄榄绿）</entityname.fculink>
+  <entityname.fculink_navy>FCU 自动驾驶面板（海军灰）</entityname.fculink_navy>
+  <entityname.fculink_black>FCU 自动驾驶面板（黑色）</entityname.fculink_black>
+  <entitydescription.fculink>自动驾驶旋钮与按钮（速度、航向、深度、AP、对接）。将 power_in 接到电网，将 data_out 接到 MCDU 的 fcu_in。</entitydescription.fculink>
+  <entityname.tcasunit>TCAS 防撞系统（橄榄绿）</entityname.tcasunit>
+  <entityname.tcasunit_navy>TCAS 防撞系统（海军灰）</entityname.tcasunit_navy>
+  <entityname.tcasunit_black>TCAS 防撞系统（黑色）</entityname.tcasunit_black>
+  <entitydescription.tcasunit>防撞警告：40 米时发出 TA 警告，20 米时自动驾驶会主动避让。将 power_in 接到电网，将 data_out 接到 MCDU 的 tcas_in。</entitydescription.tcasunit>
+  <entityname.linkremote>驾驶遥控器（橄榄绿）</entityname.linkremote>
+  <entityname.linkremote_navy>驾驶遥控器（海军灰）</entityname.linkremote_navy>
+  <entityname.linkremote_black>驾驶遥控器（黑色）</entityname.linkremote_black>
+  <entitydescription.linkremote>使用以开启或关闭。开启后，你可以在艇上任何位置驾驶潜艇，屏幕上会显示 MCDU、FCU 和 TCAS 面板。需要艇上装有 MCDU 并装入电池；100 米内不耗电。</entitydescription.linkremote>
+  <entityname.ecam>ECAM 告警显示器（橄榄绿）</entityname.ecam>
+  <entityname.ecam_navy>ECAM 告警显示器（海军灰）</entityname.ecam_navy>
+  <entityname.ecam_black>ECAM 告警显示器（黑色）</entityname.ecam_black>
+  <entitydescription.ecam>潜艇的告警系统：显示告警及处置步骤，并提供引擎、反应堆、电力、压载、船体、舱门和武器页面。将 power_in 接到电网。如需声音，将 warning_out 和 caution_out 接到 ECAM 扬声器的 warning_in 和 caution_in。</entitydescription.ecam>
+  <entityname.ecamspeaker>ECAM 扬声器（橄榄绿）</entityname.ecamspeaker>
+  <entityname.ecamspeaker_navy>ECAM 扬声器（海军灰）</entityname.ecamspeaker_navy>
+  <entityname.ecamspeaker_black>ECAM 扬声器（黑色）</entityname.ecamspeaker_black>
+  <entitydescription.ecamspeaker>播放 ECAM 的警告与注意提示音。将 power_in 接到电网，将 warning_in 和 caution_in 接到 ECAM 的 warning_out 和 caution_out。音量可在其窗口中调节。</entitydescription.ecamspeaker>
+  <entityname.apu>APU 辅助动力装置</entityname.apu>
+  <entitydescription.apu>辅助动力装置：带 1500 kW 发电机的燃气涡轮。先燃烧柴油（generatorfuel），再燃烧乙醇；两组各 32 个。MASTER SW 打开进气门，START 使其起转，约 45 秒后显示 AVAIL，随后输出在 40 秒内逐步升高。需要含氧量 15% 的空气，进水会停机。将 power_out 接到电网。</entitydescription.apu>
+  <!-- device windows and mod settings (src/Links/Loc.cs: the tag is the English, letters and digits only) -->
+  <subavionics.ui.pilotremote>驾驶遥控器</subavionics.ui.pilotremote>
+  <subavionics.ui.tcasunit>TCAS 单元</subavionics.ui.tcasunit>
+  <subavionics.ui.ecamspeaker>ECAM 扬声器</subavionics.ui.ecamspeaker>
+  <subavionics.ui.power>电源</subavionics.ui.power>
+  <subavionics.ui.mode>模式</subavionics.ui.mode>
+  <subavionics.ui.helmwire>操舵线路</subavionics.ui.helmwire>
+  <subavionics.ui.supply>供电</subavionics.ui.supply>
+  <subavionics.ui.display>显示</subavionics.ui.display>
+  <subavionics.ui.contacts>目标数</subavionics.ui.contacts>
+  <subavionics.ui.nearest>最近</subavionics.ui.nearest>
+  <subavionics.ui.status>状态</subavionics.ui.status>
+  <subavionics.ui.battery>电池</subavionics.ui.battery>
+  <subavionics.ui.signal>信号</subavionics.ui.signal>
+  <subavionics.ui.draw>耗电</subavionics.ui.draw>
+  <subavionics.ui.vol>音量</subavionics.ui.vol>
+  <subavionics.ui.limit>上限</subavionics.ui.limit>
+  <subavionics.ui.off>关</subavionics.ui.off>
+  <subavionics.ui.on>开</subavionics.ui.on>
+  <subavionics.ui.notwired>未接线</subavionics.ui.notwired>
+  <subavionics.ui.notfixed>未固定</subavionics.ui.notfixed>
+  <subavionics.ui.nopower>无电力</subavionics.ui.nopower>
+  <subavionics.ui.test>自检</subavionics.ui.test>
+  <subavionics.ui.lowpower>电力不足</subavionics.ui.lowpower>
+  <subavionics.ui.avail>可用</subavionics.ui.avail>
+  <subavionics.ui.ok>正常</subavionics.ui.ok>
+  <subavionics.ui.check>检查</subavionics.ui.check>
+  <subavionics.ui.low>偏低</subavionics.ui.low>
+  <subavionics.ui.normal>正常</subavionics.ui.normal>
+  <subavionics.ui.linked>已连接</subavionics.ui.linked>
+  <subavionics.ui.linklost>连接中断</subavionics.ui.linklost>
+  <subavionics.ui.nobatt>无电池</subavionics.ui.nobatt>
+  <subavionics.ui.notallowed>不允许</subavionics.ui.notallowed>
+  <subavionics.ui.nomcdu>无 MCDU</subavionics.ui.nomcdu>
+  <subavionics.ui.none>无</subavionics.ui.none>
+  <subavionics.ui.apufire>APU 火警</subavionics.ui.apufire>
+  <subavionics.ui.shutdownfuel>停机：燃料耗尽</subavionics.ui.shutdownfuel>
+  <subavionics.ui.shutdownnoair>停机：缺氧</subavionics.ui.shutdownnoair>
+  <subavionics.ui.shutdownwater>停机：进水</subavionics.ui.shutdownwater>
+  <subavionics.ui.shutdownfire>停机：火灾</subavionics.ui.shutdownfire>
+  <subavionics.ui.shutdownegt>停机：排气温度过高</subavionics.ui.shutdownegt>
+  <subavionics.ui.shutdowndamage>停机：损坏</subavionics.ui.shutdowndamage>
+  <subavionics.ui.flapopening>进气门开启中</subavionics.ui.flapopening>
+  <subavionics.ui.flapopen>进气门已开启</subavionics.ui.flapopen>
+  <subavionics.ui.starting>启动中</subavionics.ui.starting>
+  <subavionics.ui.availgen0>可用  发电机 {0}%</subavionics.ui.availgen0>
+  <subavionics.ui.cooling0s>冷却中 {0} 秒</subavionics.ui.cooling0s>
+  <subavionics.ui.spooldown>涡轮停转中</subavionics.ui.spooldown>
+  <subavionics.ui.dashedpathgrey>虚线航路显示为灰色</subavionics.ui.dashedpathgrey>
+  <subavionics.ui.apusoundsnowhine>APU 声音：去除尖啸</subavionics.ui.apusoundsnowhine>
+  <subavionics.ui.mcducompanionport>MCDU 伴侣程序端口</subavionics.ui.mcducompanionport>
+  <subavionics.ui.reconnectattempts>重连次数</subavionics.ui.reconnectattempts>
+  <subavionics.ui.retryeverys>重试间隔（秒）</subavionics.ui.retryeverys>
+  <subavionics.ui.reconnectnow>立即重连</subavionics.ui.reconnectnow>
+  <subavionics.ui.panelswithcompanion>连接伴侣程序时仍显示面板</subavionics.ui.panelswithcompanion>
+  <subavionics.ui.remoterangem>遥控器范围（米）</subavionics.ui.remoterangem>
+  <!-- end of device windows -->
+</infotexts>

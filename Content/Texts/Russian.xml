@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Russian. What the avionics screens show (MCDU, FCU, ECAM pages) stays in English, as on an airliner; the connection names
+     (power_in, helm_out ...) are the wires' names and stay as they are. A text missing here shows in English. -->
+<infotexts language="Russian" nowhitespace="false" translatedname="Русский">
+  <entityname.mcdulink>Бортовой компьютер MCDU (оливковый)</entityname.mcdulink>
+  <entityname.mcdulink_navy>Бортовой компьютер MCDU (флотский серый)</entityname.mcdulink_navy>
+  <entityname.mcdulink_black>Бортовой компьютер MCDU (чёрный)</entityname.mcdulink_black>
+  <entitydescription.mcdulink>Бортовой компьютер подлодки: автопилот, маршрут, управление реактором. Подключите power_in к электросети, а helm_out — к velocity_in навигационного терминала. Для управления реактором также подключите fission_out к set_fissionrate реактора и turbine_out к его set_turbineoutput. FCU и TCAS подключаются к fcu_in и tcas_in.</entitydescription.mcdulink>
+  <entityname.fculink>Панель автопилота FCU (оливковый)</entityname.fculink>
+  <entityname.fculink_navy>Панель автопилота FCU (флотский серый)</entityname.fculink_navy>
+  <entityname.fculink_black>Панель автопилота FCU (чёрный)</entityname.fculink_black>
+  <entitydescription.fculink>Ручки и кнопки автопилота (скорость, курс, глубина, AP, стыковка). Подключите power_in к электросети, а data_out — к fcu_in MCDU.</entitydescription.fculink>
+  <entityname.tcasunit>Блок TCAS (оливковый)</entityname.tcasunit>
+  <entityname.tcasunit_navy>Блок TCAS (флотский серый)</entityname.tcasunit_navy>
+  <entityname.tcasunit_black>Блок TCAS (чёрный)</entityname.tcasunit_black>
+  <entitydescription.tcasunit>Предупреждение о сближении: TA на 40 м, на 20 м автопилот уводит подлодку в сторону. Подключите power_in к электросети, а data_out — к tcas_in MCDU.</entitydescription.tcasunit>
+  <entityname.linkremote>Пульт пилота (оливковый)</entityname.linkremote>
+  <entityname.linkremote_navy>Пульт пилота (флотский серый)</entityname.linkremote_navy>
+  <entityname.linkremote_black>Пульт пилота (чёрный)</entityname.linkremote_black>
+  <entitydescription.linkremote>Используйте, чтобы включить или выключить. Включён: вы управляете подлодкой из любого места на борту, панели MCDU, FCU и TCAS — на экране. Нужны MCDU на подлодке и батарейка; в пределах 100 м заряд не расходуется.</entitydescription.linkremote>
+  <entityname.ecam>Экраны ECAM (оливковый)</entityname.ecam>
+  <entityname.ecam_navy>Экраны ECAM (флотский серый)</entityname.ecam_navy>
+  <entityname.ecam_black>Экраны ECAM (чёрный)</entityname.ecam_black>
+  <entitydescription.ecam>Предупреждения подлодки: сигналы тревоги с порядком действий и страницы двигателя, реактора, электросети, балласта, корпуса, дверей и оружия. Подключите power_in к электросети. Для звука подключите warning_out и caution_out к warning_in и caution_in динамика ECAM.</entitydescription.ecam>
+  <entityname.ecamspeaker>Динамик ECAM (оливковый)</entityname.ecamspeaker>
+  <entityname.ecamspeaker_navy>Динамик ECAM (флотский серый)</entityname.ecamspeaker_navy>
+  <entityname.ecamspeaker_black>Динамик ECAM (чёрный)</entityname.ecamspeaker_black>
+  <entitydescription.ecamspeaker>Подаёт звуковые сигналы предупреждения и внимания ECAM. Подключите power_in к электросети, а warning_in и caution_in — к warning_out и caution_out ECAM. Громкость — в его окне.</entitydescription.ecamspeaker>
+  <entityname.apu>ВСУ (APU)</entityname.apu>
+  <entitydescription.apu>Вспомогательная силовая установка: газовая турбина с генератором на 1500 кВт. Сначала сжигает дизель (generatorfuel), затем этанол; две стопки по 32. MASTER SW открывает заслонку воздухозаборника, START раскручивает турбину, AVAIL примерно через 45 с, затем мощность нарастает за 40 с. Нужен воздух с 15 % кислорода, в воде глохнет. Подключите power_out к электросети.</entitydescription.apu>
+  <!-- device windows and mod settings (src/Links/Loc.cs: the tag is the English, letters and digits only) -->
+  <subavionics.ui.pilotremote>ПУЛЬТ ПИЛОТА</subavionics.ui.pilotremote>
+  <subavionics.ui.tcasunit>БЛОК TCAS</subavionics.ui.tcasunit>
+  <subavionics.ui.ecamspeaker>ДИНАМИК ECAM</subavionics.ui.ecamspeaker>
+  <subavionics.ui.power>Питание</subavionics.ui.power>
+  <subavionics.ui.mode>Режим</subavionics.ui.mode>
+  <subavionics.ui.helmwire>ПРОВОД РУЛЯ</subavionics.ui.helmwire>
+  <subavionics.ui.supply>НАПРЯЖЕНИЕ</subavionics.ui.supply>
+  <subavionics.ui.display>ДИСПЛЕЙ</subavionics.ui.display>
+  <subavionics.ui.contacts>КОНТАКТЫ</subavionics.ui.contacts>
+  <subavionics.ui.nearest>БЛИЖАЙШИЙ</subavionics.ui.nearest>
+  <subavionics.ui.status>СОСТОЯНИЕ</subavionics.ui.status>
+  <subavionics.ui.battery>БАТАРЕЯ</subavionics.ui.battery>
+  <subavionics.ui.signal>СИГНАЛ</subavionics.ui.signal>
+  <subavionics.ui.draw>РАСХОД</subavionics.ui.draw>
+  <subavionics.ui.vol>ГРОМК.</subavionics.ui.vol>
+  <subavionics.ui.limit>ПРЕДЕЛ</subavionics.ui.limit>
+  <subavionics.ui.off>ВЫКЛ</subavionics.ui.off>
+  <subavionics.ui.on>ВКЛ</subavionics.ui.on>
+  <subavionics.ui.notwired>НЕ ПОДКЛЮЧЁН</subavionics.ui.notwired>
+  <subavionics.ui.notfixed>НЕ ЗАКРЕПЛЁН</subavionics.ui.notfixed>
+  <subavionics.ui.nopower>НЕТ ПИТАНИЯ</subavionics.ui.nopower>
+  <subavionics.ui.test>ТЕСТ</subavionics.ui.test>
+  <subavionics.ui.lowpower>МАЛО ПИТАНИЯ</subavionics.ui.lowpower>
+  <subavionics.ui.avail>ГОТОВ</subavionics.ui.avail>
+  <subavionics.ui.ok>OK</subavionics.ui.ok>
+  <subavionics.ui.check>ПРОВЕРИТЬ</subavionics.ui.check>
+  <subavionics.ui.low>НИЗКОЕ</subavionics.ui.low>
+  <subavionics.ui.normal>НОРМА</subavionics.ui.normal>
+  <subavionics.ui.linked>СВЯЗЬ ЕСТЬ</subavionics.ui.linked>
+  <subavionics.ui.linklost>СВЯЗЬ ПОТЕРЯНА</subavionics.ui.linklost>
+  <subavionics.ui.nobatt>НЕТ БАТАРЕИ</subavionics.ui.nobatt>
+  <subavionics.ui.notallowed>НЕ РАЗРЕШЕНО</subavionics.ui.notallowed>
+  <subavionics.ui.nomcdu>НЕТ MCDU</subavionics.ui.nomcdu>
+  <subavionics.ui.none>НЕТ</subavionics.ui.none>
+  <subavionics.ui.apufire>ПОЖАР ВСУ</subavionics.ui.apufire>
+  <subavionics.ui.shutdownfuel>ОСТАНОВ: ТОПЛИВО</subavionics.ui.shutdownfuel>
+  <subavionics.ui.shutdownnoair>ОСТАНОВ: НЕТ ВОЗДУХА</subavionics.ui.shutdownnoair>
+  <subavionics.ui.shutdownwater>ОСТАНОВ: ВОДА</subavionics.ui.shutdownwater>
+  <subavionics.ui.shutdownfire>ОСТАНОВ: ПОЖАР</subavionics.ui.shutdownfire>
+  <subavionics.ui.shutdownegt>ОСТАНОВ: EGT</subavionics.ui.shutdownegt>
+  <subavionics.ui.shutdowndamage>ОСТАНОВ: ПОВРЕЖДЕНИЕ</subavionics.ui.shutdowndamage>
+  <subavionics.ui.flapopening>ЗАСЛОНКА ОТКРЫВАЕТСЯ</subavionics.ui.flapopening>
+  <subavionics.ui.flapopen>ЗАСЛОНКА ОТКРЫТА</subavionics.ui.flapopen>
+  <subavionics.ui.starting>ЗАПУСК</subavionics.ui.starting>
+  <subavionics.ui.availgen0>ГОТОВ  ГЕН {0} %</subavionics.ui.availgen0>
+  <subavionics.ui.cooling0s>ОХЛАЖДЕНИЕ {0} С</subavionics.ui.cooling0s>
+  <subavionics.ui.spooldown>ОСТАНОВКА ТУРБИНЫ</subavionics.ui.spooldown>
+  <subavionics.ui.dashedpathgrey>Пунктирный маршрут серым</subavionics.ui.dashedpathgrey>
+  <subavionics.ui.apusoundsnowhine>Звуки ВСУ: без свиста</subavionics.ui.apusoundsnowhine>
+  <subavionics.ui.mcducompanionport>Порт компаньона MCDU</subavionics.ui.mcducompanionport>
+  <subavionics.ui.reconnectattempts>Попыток переподключения</subavionics.ui.reconnectattempts>
+  <subavionics.ui.retryeverys>Повтор каждые (с)</subavionics.ui.retryeverys>
+  <subavionics.ui.reconnectnow>Переподключиться сейчас</subavionics.ui.reconnectnow>
+  <subavionics.ui.panelswithcompanion>Панели при подключённом компаньоне</subavionics.ui.panelswithcompanion>
+  <subavionics.ui.remoterangem>Дальность пульта (м)</subavionics.ui.remoterangem>
+  <!-- end of device windows -->
+</infotexts>

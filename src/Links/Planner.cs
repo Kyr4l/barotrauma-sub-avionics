@@ -5,7 +5,8 @@
 // distance field to the rock gives each place a clearance (hull outline to rock): A* pays for less than 10 m, so the path keeps to the
 // middle of a tunnel, and straightening never takes it closer to the rock than A* did. Stops are moved to open water (6 m around the
 // hull) within 60 m, room for divers. The snapshot is taken on the game's thread; the rest runs on a background thread, one job at a
-// time, capped in size.
+// time, capped in size. A leg's depth limit (F-PLN, the sub's lowest point no deeper than it) makes A* pay 25 times for each place
+// past it: the path keeps above it where it can, and a sub already deeper climbs out on the way.
 using Barotrauma;
 using FarseerPhysics;
 using Microsoft.Xna.Framework;
@@ -19,6 +20,7 @@ public sealed class Planner : IDisposable
     public const float Margin = 300f;    // 3 m
     public const float ComfortM = 10f;   // clearance under which a place costs more
     public const float StopClearM = 6f;  // clearance wanted around a stop
+    private const float PastFloorCost = 25f;  // a place deeper than the leg's depth limit costs this many times more
     private const int MaxCells = 4_000_000;  // with its search arrays and the distance field: about 55 MB at most, for one plan
     private const int MaxExpanded = 2_500_000;
 
@@ -59,6 +61,7 @@ public sealed class Planner : IDisposable
         public List<Vector2> Path = new();
         public bool Reached;       // the goal itself, not the closest point to it
         public string Problem = "";
+        public bool DepthViolated;  // the path goes deeper than the leg's depth limit (no way above it)
     }
 
     private CancellationTokenSource cancel;
@@ -74,8 +77,9 @@ public sealed class Planner : IDisposable
     private float[] costBuf;
     private int[] fromBuf;
 
-    // Starts a plan from the sub to the goal. Returns false while another one runs.
-    public bool Start(Submarine sub, Vector2 goal, IEnumerable<Submarine> ignore = null)
+    // Starts a plan from the sub to the goal. Returns false while another one runs. floorY: the world Y the hull's lowest point
+    // should stay above (a leg's depth limit), or null.
+    public bool Start(Submarine sub, Vector2 goal, IEnumerable<Submarine> ignore = null, float? floorY = null)
     {
         if (Busy || Level.Loaded == null || sub == null) return false;
         var level = Level.Loaded;
@@ -142,19 +146,19 @@ public sealed class Planner : IDisposable
 
         cancel = new CancellationTokenSource();
         var token = cancel.Token;
-        job = Task.Run(() => Run(polys, hulls, ownHull, x0, y0, x1, y1, cell, start, goal, token), token);
+        job = Task.Run(() => Run(polys, hulls, ownHull, x0, y0, x1, y1, cell, start, goal, floorY, token), token);
         return true;
     }
 
     // Plans again on the last grid (the rock as it was then): only the search runs. False while another job runs or with no grid yet.
-    public bool StartOnLastGrid(Vector2 start, Vector2 goal)
+    public bool StartOnLastGrid(Vector2 start, Vector2 goal, float? floorY = null)
     {
         Grid grid = LastGrid;
         SpaceCache space = lastSpace;
         if (Busy || grid == null || space == null) return false;
         cancel = new CancellationTokenSource();
         var token = cancel.Token;
-        job = Task.Run(() => Search(grid, space, start, goal, token), token);
+        job = Task.Run(() => Search(grid, space, start, goal, floorY, token), token);
         return true;
     }
 
@@ -181,7 +185,7 @@ public sealed class Planner : IDisposable
     // ---------------------------------------------------------------- background thread
 
     private Result Run(List<Polygon> polys, List<Vector2[]> hulls, Vector2[] ownHull, float x0, float y0, float x1, float y1,
-        float cell, Vector2 start, Vector2 goal, CancellationToken token)
+        float cell, Vector2 start, Vector2 goal, float? floorY, CancellationToken token)
     {
         var grid = new Grid { X0 = x0, Y0 = y0, C = cell, W = (int)Math.Ceiling((x1 - x0) / cell), H = (int)Math.Ceiling((y1 - y0) / cell) };
         grid.Rock = new byte[grid.W * grid.H];
@@ -220,11 +224,20 @@ public sealed class Planner : IDisposable
         lastSpace = space;
         costBuf = null;
         fromBuf = null;
-        return Search(grid, space, start, goal, token);
+        return Search(grid, space, start, goal, floorY, token);
     }
 
-    private Result Search(Grid grid, SpaceCache space, Vector2 start, Vector2 goal, CancellationToken token)
+    // The lowest row the sub's centre can be in with its hull's lowest point above floorY; int.MinValue: no limit.
+    private static int FloorRow(Grid grid, float? floorY)
     {
+        if (floorY is not { } fy || grid.Outline == null || grid.Outline.Length == 0) return int.MinValue;
+        int bottom = grid.Outline.Min(o => o.dy);  // cells below the centre
+        return (int)MathF.Ceiling((fy - grid.Y0) / grid.C - 0.5f - bottom);
+    }
+
+    private Result Search(Grid grid, SpaceCache space, Vector2 start, Vector2 goal, float? floorY, CancellationToken token)
+    {
+        int floorRow = FloorRow(grid, floorY);
         var s = grid.CellOf(start);
         var g = grid.CellOf(goal);
         var result = new Result();
@@ -241,7 +254,7 @@ public sealed class Planner : IDisposable
             if (near == null) { reached = false; }
             else g = near.Value;
         }
-        var cells = AStar(space, s, g, token, out bool found);
+        var cells = AStar(space, s, g, floorRow, token, out bool found);
         if (!KeepBuffers) { costBuf = null; fromBuf = null; }
         if (!found) reached = false;
         if (cells.Count == 0) return new Result { Problem = "WPT NOT REACHABLE" };
@@ -265,6 +278,7 @@ public sealed class Planner : IDisposable
         if (reached && Vector2.Distance(path[^1], goal) < grid.C * 2) path[^1] = goal;
         result.Path = path;
         result.Reached = reached;
+        result.DepthViolated = floorRow != int.MinValue && cells.Any(c => c.y < floorRow);
         if (!reached) result.Problem = "WPT NOT REACHABLE";
         return result;
     }
@@ -330,7 +344,7 @@ public sealed class Planner : IDisposable
         }
     }
 
-    private List<(int x, int y)> AStar(SpaceCache space, (int x, int y) s, (int x, int y) g, CancellationToken token, out bool found)
+    private List<(int x, int y)> AStar(SpaceCache space, (int x, int y) s, (int x, int y) g, int floorRow, CancellationToken token, out bool found)
     {
         found = false;
         int w = space.W, total = space.W * space.H;
@@ -363,7 +377,7 @@ public sealed class Planner : IDisposable
                     if (dx != 0 && dy != 0 && (!space.Free(c.x + dx, c.y) || !space.Free(c.x, c.y + dy))) continue;  // no corner cutting
                     // close to the rock costs more (up to 5 x at the 3 m margin): the path keeps to open water where it can
                     float near = Math.Max(0f, ComfortM - space.Clearance(n.x, n.y)) / ComfortM;
-                    float nc = cc + (dx != 0 && dy != 0 ? 1.4142f : 1f) * (1f + 4f * near);
+                    float nc = cc + (dx != 0 && dy != 0 ? 1.4142f : 1f) * (1f + 4f * near) * (n.y < floorRow ? PastFloorCost : 1f);
                     int ni = n.y * w + n.x;
                     if (cost[ni] <= nc) continue;
                     cost[ni] = nc;

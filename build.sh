@@ -42,7 +42,7 @@ for f in McduCompanionClient.dll McduCompanionClient.pdb; do put "$out/client/$f
 put "$out/client-windows/McduCompanionClient.dll" "$mod/Client/Windows/McduCompanionClient.dll"
 put "$out/client-mac/McduCompanionClient.dll" "$mod/Client/Mac/McduCompanionClient.dll"
 for f in McduCompanionServer.dll McduCompanionServer.pdb; do put "$out/server/$f" "$mod/Server/$f"; done
-for f in PluginInfo.xml Items/Links.xml Items/links.png Items/ecam.png Items/Apu.xml Items/apu.png Texts/English.xml Sounds/ecam_warning.ogg Sounds/ecam_caution.ogg \
+for f in PluginInfo.xml Items/Links.xml Items/avionics_olive.png Items/avionics_navy.png Items/avionics_black.png Items/Apu.xml Items/apu.png Texts/English.xml Texts/Russian.xml Texts/SimplifiedChinese.xml Sounds/ecam_warning.ogg Sounds/ecam_caution.ogg \
          Sounds/apu_run.ogg Sounds/apu_start.ogg Sounds/apu_stop.ogg Sounds/apu_run_low.ogg Sounds/apu_start_low.ogg Sounds/apu_stop_low.ogg; do put "$here/Content/$f" "$mod/$f"; done
 # Publishing to the Steam Workshop writes the item's id into the installed filelist.xml (steamworkshopid): kept, so the game's
 # Publish tab offers to UPDATE that item, not to publish a new one.
@@ -55,6 +55,8 @@ if [[ -n "$wsid" ]]; then
 else
   put "$here/Content/filelist.xml" "$mod/filelist.xml"
 fi
+# up to 0.2.18 the devices' sprites were links.png and ecam.png: replaced by the three paints' sheets
+rm -f "$mod/Items/links.png" "$mod/Items/ecam.png"
 # 0.1 kept its client in Linux/Client, up to 0.2.10 in Client: no longer listed, taken away
 rm -rf "$mod/Linux"
 rm -f "$mod/Client/McduCompanionClient.dll" "$mod/Client/McduCompanionClient.pdb"

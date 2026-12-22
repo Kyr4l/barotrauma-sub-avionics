@@ -37,6 +37,9 @@ public sealed class Leg
     public Wpt Wpt;
     public bool Disc;      // F-PLN DISCONTINUITY after it: the sub holds there
     public bool? Dock;     // LAT REV on a wreck: DOCK or STANDOFF for this one (null: the SURV setting)
+    // Constraints on the leg to this waypoint (F-PLN, right keys): no faster than SpdKmh, the hull no deeper than MaxDepthM.
+    public int? SpdKmh;
+    public float? MaxDepthM;
 }
 
 public static class Waypoints
@@ -219,6 +222,7 @@ public sealed class FlightPlan : IDisposable
                 pathIdx = Math.Min(1, path.Count - 1);
                 phase = Phase.Flying;
                 if (!result.Reached) b.Say("WPT NOT REACHABLE");
+                else if (result.DepthViolated && !quiet) b.Say("DEPTH CSTR NOT MET");
                 else if (b.Message == "PLEASE WAIT") b.Say("");
             }
         }
@@ -277,7 +281,25 @@ public sealed class FlightPlan : IDisposable
         quietPlan = false;
         var ignore = leg.Wpt.Target != null && finalSpot.HasValue ? new[] { leg.Wpt.Target } : null;
         planKey = ignore == null ? SubsKey() : "";
-        if (planner.Start(b.Sub, stopPoint, ignore)) { phase = Phase.Planning; waitStart = (float)Timing.TotalTime; holdPoint = b.Pos; b.Say("PLEASE WAIT"); }
+        if (planner.Start(b.Sub, stopPoint, ignore, FloorY(leg))) { phase = Phase.Planning; waitStart = (float)Timing.TotalTime; holdPoint = b.Pos; b.Say("PLEASE WAIT"); }
+    }
+
+    // A constraint typed on the TO leg: its path is planned again (a depth limit changes it; a speed limit takes at once).
+    public void ConstraintChanged(int legIndex, bool depth)
+    {
+        if (depth && legIndex == Active && b.Ap && b.Lat == Lateral.Nav && phase == Phase.Flying) StartLeg();
+        previewLeg = null;  // the dashed path too
+    }
+
+    // The world Y the hull's lowest point keeps above on this leg (its depth limit), or null. The game's depth is linear in Y.
+    private static float? FloorY(Leg leg)
+    {
+        Level level = Level.Loaded;
+        if (leg?.MaxDepthM is not { } maxDepth || level == null) return null;
+        float d0 = level.GetRealWorldDepth(0f), d1 = level.GetRealWorldDepth(1000f);
+        float perUnit = (d1 - d0) / 1000f;  // m of depth for each unit up (negative)
+        if (Math.Abs(perUnit) < 1e-6f) return null;
+        return (maxDepth - d0) / perUnit;
     }
 
     // The mission markers move: each mission waypoint in the F-PLN (and DIR TO's) follows the nearest of its mission's markers,
@@ -312,7 +334,8 @@ public sealed class FlightPlan : IDisposable
         if (planner.Busy) return;
         Vector2 stop = Spot(leg, out _, out _, quiet: true);
         string key = SubsKey();
-        bool started = key == planKey && planner.LastGrid != null ? planner.StartOnLastGrid(b.Pos, stop) : planner.Start(b.Sub, stop);
+        float? floor = FloorY(leg);
+        bool started = key == planKey && planner.LastGrid != null ? planner.StartOnLastGrid(b.Pos, stop, floor) : planner.Start(b.Sub, stop, null, floor);
         if (!started) return;
         planKey = key;
         quietPlan = true;
@@ -400,7 +423,10 @@ public sealed class FlightPlan : IDisposable
         Vector2 dir = target - b.Pos;
         if (dir.LengthSquared() < 1) return Hold(end);
         dir.Normalize();
-        float top = b.TopSpeed * (b.Exped ? 1f : 0.92f);
+        // EXPED: all there is; SPD pulled: the selected speed (up to the top speed); else the cruise from the cost index. No
+        // faster than the leg's speed limit.
+        float top = b.Exped ? b.TopSpeed : b.SpdManaged ? b.CruiseMs : Math.Min(Math.Abs(b.SpdT) / 3.6f, b.TopSpeed);
+        if (To?.SpdKmh is { } limit) top = Math.Min(top, limit / 3.6f);
         const float Brake = 0.25f;  // m/s²
         float v = Math.Min(top, Math.Max(MathF.Sqrt(2f * Brake * distEnd / Brain.U), 0.4f));
         // the turns ahead (within 80 m): 1.5 m/s at 45°, 0.6 m/s at 90° and more
@@ -601,15 +627,35 @@ public sealed class FlightPlan : IDisposable
         int c = (int)Math.Round((MathHelper.ToDegrees(MathF.Atan2(d.X, d.Y)) + 360f) % 360f);
         return c == 0 ? 360 : c;
     }
-    public float SpeedMs => Math.Max(b.TopSpeed * 0.9f, 0.5f);
-    public string EtaText => Fmt.Time(DistToKm * 1000f / SpeedMs);
-    public string EtaFor(int legIndex)
+    // The speed NAV flies, for the predictions (a little faster on the straight, slower in the turns), m/s: the cruise speed,
+    // or the selected one when SPD is pulled.
+    public float SpeedMs => Math.Max((b.SpdManaged ? b.CruiseMs : Math.Min(Math.Abs(b.SpdT) / 3.6f, b.TopSpeed)) * 0.98f, 0.5f);
+    // On one leg: the cruise speed, or its speed limit when lower.
+    public float LegSpeedMs(Leg leg) => leg?.SpdKmh is { } k ? Math.Max(Math.Min(SpeedMs, k / 3.6f), 0.3f) : SpeedMs;
+    public string EtaText => Fmt.Time(DistToKm * 1000f / LegSpeedMs(To));
+
+    // Seconds, and fuel burnt (rod units: 100 a rod), from here to the end of a leg, each leg at its own speed (straight lines
+    // between the waypoints, as the times always were: the path is planned one leg at a time).
+    public (float seconds, float fuel) Predict(int legIndex)
     {
-        float d = 0;
+        float t = 0, fuel = 0;
         Vector2 at = b.Pos;
-        for (int i = Active; i <= legIndex && i < Legs.Count; i++) { d += Vector2.Distance(at, Legs[i].Wpt.Pos); at = Legs[i].Wpt.Pos; }
-        return Fmt.Time(d / Brain.U / SpeedMs);
+        float top = Math.Max(b.TopSpeed, 0.1f);
+        for (int i = Active; i <= legIndex && i < Legs.Count; i++)
+        {
+            float v = LegSpeedMs(Legs[i]);
+            float s = Vector2.Distance(at, Legs[i].Wpt.Pos) / Brain.U / v;
+            t += s;
+            fuel += b.Fuel.BurnAt(Math.Min(v / top, 1f)) * s;
+            at = Legs[i].Wpt.Pos;
+        }
+        return (t, fuel);
     }
+
+    public string EtaFor(int legIndex) => Fmt.Time(Predict(legIndex).seconds);
+
+    // The fuel left at the end of a leg, in rods (one decimal), or null while the burn isn't known yet.
+    public float? EfobFor(int legIndex) => b.Fuel.Known ? Math.Max(0f, (b.Fuel.FuelNow - Predict(legIndex).fuel) / 100f) : null;
 
     public bool? Fits(Vector2 centre) => planner.Fits(centre);
 
@@ -651,9 +697,10 @@ public sealed class FlightPlan : IDisposable
         if (leg != previewLeg) preview.Clear();  // another waypoint: the old line goes at once
         Vector2 stop = Spot(leg, out _, out var final, quiet: true);
         string key = (Level.Loaded?.Seed ?? "") + "|" + string.Join(",", b.Sub.GetConnectedSubs().Append(b.Sub).Select(s => s.ID).Distinct().OrderBy(i => i));
+        float? floor = FloorY(leg);
         bool started = key == previewKey && previewPlanner.LastGrid != null
-            ? previewPlanner.StartOnLastGrid(b.Pos, stop)
-            : previewPlanner.Start(b.Sub, stop);
+            ? previewPlanner.StartOnLastGrid(b.Pos, stop, floor)
+            : previewPlanner.Start(b.Sub, stop, null, floor);
         if (!started) return;
         previewKey = key;
         previewPending = leg;

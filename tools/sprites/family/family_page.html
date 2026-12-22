@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Avionics family builder</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&amp;family=Barlow+Condensed:wght@500;600;700&amp;family=Inter:wght@400;600;700&amp;family=Black+Ops+One&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+.pill{font-family:Inter,sans-serif;font-size:12px;cursor:pointer;padding:5px 9px;border-radius:6px;border:1px solid #39434d;color:#e7ecf1;display:flex;align-items:center;gap:5px}
+.opts{scrollbar-width:thin;scrollbar-color:#39434d #121519}
+.lbl{font-size:11px;font-weight:700;letter-spacing:.07em;color:#9aa6b2}
+@keyframes blk{0%,49%{opacity:1}50%,100%{opacity:0.15}}
+.blink{animation:blk 1s steps(1) infinite}
+@media (prefers-reduced-motion: reduce){.blink{animation:none}}
+</style>
+</helmet>
+<div style="width:1440px;box-sizing:border-box;padding:24px 32px;background:#121519;color:#d7dde4;font-family:Inter,system-ui,sans-serif;display:flex;flex-direction:column;gap:14px">
+  <div style="display:flex;align-items:baseline;gap:16px">
+    <h1 style="margin:0;font-size:26px;color:#fff">Avionics family builder</h1>
+    <span style="font-size:14px;color:#9aa6b2">Every unit but the APU, in the APU's look, sized on the game's 16 px grid. Family parts apply to all; each unit has its own. Send me the code.</span>
+  </div>
+  <div style="display:flex;align-items:center;gap:10px;background:#0b0e0d;border:1px solid #2f5d8a;border-radius:8px;padding:10px 14px">
+    <label for="avcode" class="lbl">CODE</label>
+    <input id="avcode" readonly value="{{code}}" onFocus="{{selectAll}}" style="flex-grow:1;font-family:'Share Tech Mono',monospace;font-size:19px;color:#5be08a;background:transparent;border:none;outline:none">
+    <button class="pill" onClick="{{copy}}" style="background:#2f5d8a;font-size:13px;padding:7px 12px">{{copyLabel}}</button>
+    <button class="pill" onClick="{{random}}" style="background:#1d242b;font-size:13px;padding:7px 12px">Random</button>
+    <button class="pill" onClick="{{reset}}" style="background:#1d242b;font-size:13px;padding:7px 12px">Reset</button>
+    <span style="font-size:12px;color:#9aa6b2">{{changed}} changed</span>
+  </div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap">
+    <sc-for list="{{tabs}}" as="t" hint-placeholder-count="8">
+      <button class="pill" onClick="{{t.pick}}" style="background:{{t.bg}};border-color:{{t.bd}};font-size:13px;padding:7px 14px">{{t.name}}</button>
+    </sc-for>
+  </div>
+  <div style="display:flex;gap:20px;align-items:stretch;height:770px">
+    <div style="display:flex;flex-direction:column;gap:10px;width:780px;flex-shrink:0">
+      <div style="width:780px;height:600px;border-radius:8px;overflow:hidden;background:linear-gradient(#2a3036,#1d2226 86%,#3a4248 86%,#3a4248);display:flex;align-items:center;justify-content:center" role="img" aria-label="{{alt}}">
+        __MAIN__
+      </div>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#181d22;border-radius:8px;padding:10px 14px">
+        <span class="lbl">POWER</span>
+        <button class="pill" onClick="{{litT}}" style="background:{{litBg}}">{{litTxt}}</button>
+        <span style="font-size:12px;color:#8b97a2">Lit: lamps on and, faintly, what the mod draws on the screens in game.</span>
+        <span class="lbl" style="margin-left:auto">GRID</span>
+        <button class="pill" onClick="{{gridT}}" style="background:{{gridBg}}">{{gridTxt}}</button>
+      </div>
+      <div style="font-size:12px;color:#8b97a2;background:#181d22;border-radius:8px;padding:10px 14px;line-height:1.5">
+        <b style="color:#d7dde4">{{sizeLine}}</b> The casing is exactly the item: the editor snaps it to the 16 px grid, so units put side by side or stacked touch without overlapping.
+        What sticks out (cables, brackets, handles) is drawn behind the casing as decorative sprites, and a unit placed below covers it.
+      </div>
+    </div>
+    <div class="opts" style="display:flex;flex-direction:column;gap:7px;flex-grow:1;min-width:0;overflow-y:auto;padding-right:8px;border-top:1px solid #232a31;border-bottom:1px solid #232a31">
+      <sc-for list="{{panels}}" as="gp" hint-placeholder-count="2">
+        <div style="font-size:15px;font-weight:700;color:#fff;margin-top:4px">{{gp.name}}</div>
+        <sc-for list="{{gp.parts}}" as="g" hint-placeholder-count="6">
+          <div style="display:flex;flex-direction:column;gap:5px;padding:7px 10px;background:#181d22;border-radius:8px;border:1px solid {{g.bd}}">
+            <span style="font-size:13px;font-weight:700;color:#fff">{{g.name}}</span>
+            <div style="display:flex;gap:5px;flex-wrap:wrap">
+              <sc-for list="{{g.opts}}" as="o" hint-placeholder-count="3">
+                <button class="pill" onClick="{{o.pick}}" style="background:{{o.bg}};border-color:{{o.bdc}}">
+                  <sc-if value="{{o.hasSw}}" hint-placeholder-val="{{ false }}"><span style="width:11px;height:11px;border-radius:2px;border:1px solid #000;background:{{o.sw}}"></span></sc-if>
+                  {{o.label}}
+                </button>
+              </sc-for>
+            </div>
+          </div>
+        </sc-for>
+      </sc-for>
+    </div>
+  </div>
+  <div style="display:flex;flex-direction:column;gap:8px;background:#181d22;border-radius:8px;padding:12px 16px">
+    <div style="display:flex;align-items:baseline;gap:12px;flex-wrap:wrap">
+      <span style="font-size:16px;font-weight:700;color:#fff">All together, at their size in game</span>
+      <div style="display:flex;gap:6px">
+        <button class="pill" onClick="{{layB}}" style="background:{{layBBg}}">One block</button>
+        <button class="pill" onClick="{{layS}}" style="background:{{laySBg}}">Spread out</button>
+      </div>
+      <span style="font-size:12px;color:#8b97a2">Drawn 2×: one grid square (16 px in game) is 32 px here. The APU is its real sprite. The pilot remote is the handheld (not on the grid).</span>
+    </div>
+    <div style="position:relative;height:432px;border-radius:8px;overflow:hidden;background:repeating-linear-gradient(90deg,#252b2f 0 158px,#1b2023 158px 160px),linear-gradient(#2b3236,#1e2427)">
+      <div style="position:absolute;left:0;right:0;top:392px;bottom:0;background:linear-gradient(#4a5257,#2a3034)"></div>
+      __SCENE__
+      <div style="display:{{gridOn}};position:absolute;left:0;top:0;right:0;height:392px;pointer-events:none;background-image:linear-gradient(90deg,rgba(91,192,255,.22) 1px,transparent 1px),linear-gradient(rgba(91,192,255,.22) 1px,transparent 1px);background-size:32px 32px;background-position:__BX__px __BY__px"></div>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":__PH__}}'>
+class Component extends DCLogic {
+  constructor(p) {
+    super(p);
+    this.groups = __GROUPS__;
+    this.paints = __PAINTS__;
+    this.wears = __WEARS__;
+    this.glass = __GLASS__;
+    this.inks = __INKS__;
+    this.keycaps = __KEYCAPS__;
+    this.state = { picks: this.defaults(), tab: 'nd', lit: true, grid: true, lay: 'block', copied: false };
+  }
+  defaults() { const d = {}; for (const g of this.groups) { d[g.id] = {}; for (const q of g.parts) d[g.id][q.key] = q.def; } return d; }
+  componentWillUnmount() { if (this.copyT) clearTimeout(this.copyT); }
+  code() { const pk = this.state.picks; return 'AV2-' + this.groups.map(g => g.parts.map(q => pk[g.id][q.key].toString(36)).join('')).join('-'); }
+  pick(gid, k, i) { const pk = this.state.picks; this.setState({ picks: Object.assign({}, pk, { [gid]: Object.assign({}, pk[gid], { [k]: i }) }) }); }
+  opt(gid, k) { const g = this.groups.find(x => x.id === gid), q = g.parts.find(x => x.key === k); return q.opts[this.state.picks[gid][k]]; }
+  renderVals() {
+    const s = this.state, pk = s.picks, def = this.defaults();
+    const d = {};
+    for (const g of this.groups) for (const q of g.parts) q.opts.forEach((_, i) => { d[g.id + '_' + q.key + '_' + i] = pk[g.id][q.key] === i ? 'inline' : 'none'; });
+    const pa = this.paints[this.opt('fam', 'paint')];
+    const vpn = this.opt('vdr', 'vpaint'), vpa = vpn === 'Same as the family' ? pa : this.paints[vpn];
+    const gl = this.glass[this.opt('fam', 'glass')];
+    const P = (a) => ({ a: a[0], b: a[1], c: a[2], d: a[3], e: a[4] });
+    const on = s.lit, dark = '#262826';
+    const panel = (g) => ({ name: g.name, parts: g.parts.map(q => ({ name: q.name, bd: pk[g.id][q.key] !== q.def ? '#2f5d8a' : '#232a31',
+      opts: q.opts.map((label, i) => ({ label, pick: () => this.pick(g.id, q.key, i), bg: pk[g.id][q.key] === i ? '#2f5d8a' : '#1d242b', bdc: pk[g.id][q.key] === i ? '#5b9bd5' : '#39434d',
+        hasSw: q.key === 'paint' || q.key === 'ink' || (q.key === 'vpaint' && !!this.paints[label]), sw: q.key === 'ink' ? this.inks[label] : this.paints[label] ? this.paints[label][1] : '' })) })) });
+    const devs = this.groups.slice(1);
+    const show = {}; for (const g of devs) show[g.id] = s.tab === g.id ? 'block' : 'none';
+    const big = pk.spk.size === 1;
+    show.spk2 = show.spk === 'block' && big ? 'block' : 'none'; if (big) show.spk = 'none';
+    const f4 = pk.fcu.size === 1;
+    show.fcu4 = show.fcu === 'block' && f4 ? 'block' : 'none'; if (f4) show.fcu = 'none';
+    const sv = { spk: big ? 'none' : 'block', spk2: big ? 'block' : 'none', fcu: f4 ? 'none' : 'block', fcu4: f4 ? 'block' : 'none' };
+    const vdrB = { t: (__BY__ + (5 + (big ? 2 : 1)) * 32 - 46 * 0.64).toFixed(1) };
+    const sizeOf = (g) => g.id === 'nd' ? [[4, 5, 6][pk.nd.size], [4, 5, 6][pk.nd.size]] : g.id === 'spk' ? [3, big ? 2 : 1] : g.id === 'fcu' ? [f4 ? 4 : 5, 2] : g.mods;
+    const changed = this.groups.reduce((n, g) => n + g.parts.filter(q => pk[g.id][q.key] !== def[g.id][q.key]).length, 0);
+    const sf = [1, 1.25, 1.5][pk.nd.size], k = 0.64 * sf, nb = __BLOCKND__, ns = __SPREADND__;
+    const kc = this.keycaps[this.opt('fam', 'keycap')];
+    const tg = this.groups.find(g => g.id === s.tab);
+    const tm = sizeOf(tg), mods = tm ? tm[0] + ' × ' + tm[1] : '';
+    const sizeLine = tg.mods ? 'The ' + tg.name + ' is ' + mods + ' grid squares (' + mods.split(' × ').map(n => (n * 0.16).toFixed(2)).join(' × ') + ' m).' : 'The pilot remote is carried: it is not placed on the grid.';
+    return {
+      d, p: P(pa), vp: P(vpa), w: this.wears[this.opt('fam', 'wear')], g: { a: gl[0], b: gl[1] },
+      lit: { o: on ? 0.55 : 0, k: on ? 0.8 : 0, ap: on ? 0.5 : 0, mw: on ? 0.25 : 0, mc: on ? 0.55 : 0, ta: on ? 0.45 : 0, ra: 0 },
+      l: { g: on ? '#3ee07a' : dark, gg: on ? 0.7 : 0, a: on ? '#ffb020' : dark, ag: on ? 0.8 : 0, r: dark, rg: 0,
+           rec: on ? '#3ee07a' : dark, recg: on ? 0.6 : 0, f: dark, fg: 0, a0: dark, a0g: 0 },
+      kc: { a: kc[0], b: kc[1] }, sv, vdrB, ink: this.inks[this.opt('fam', 'ink')], sizeLine,
+      gridOn: s.grid ? 'block' : 'none', gridT: () => this.setState({ grid: !s.grid }), gridTxt: s.grid ? 'Shown' : 'Hidden', gridBg: s.grid ? '#2f5d8a' : '#1d242b',
+      lay: { block: s.lay === 'block' ? 'block' : 'none', spread: s.lay === 'spread' ? 'block' : 'none' },
+      layB: () => this.setState({ lay: 'block' }), layS: () => this.setState({ lay: 'spread' }),
+      layBBg: s.lay === 'block' ? '#2f5d8a' : '#1d242b', laySBg: s.lay === 'spread' ? '#2f5d8a' : '#1d242b',
+      ndW: ((200 + 92) * k).toFixed(1),
+      ndB: { l: (__BX__ + nb[0] * 32 - 46 * k).toFixed(1), t: (__BY__ + nb[1] * 32 - 46 * k).toFixed(1) },
+      ndS: { l: (__BX__ + ns[0] * 32 - 46 * k).toFixed(1), t: (__BY__ + ns[1] * 32 - 46 * k).toFixed(1) },
+      tabs: devs.map(g => ({ name: g.name + (sizeOf(g) ? ' ' + sizeOf(g)[0] + '×' + sizeOf(g)[1] : ''), pick: () => this.setState({ tab: g.id }), bg: s.tab === g.id ? '#2f5d8a' : '#1d242b', bd: s.tab === g.id ? '#5b9bd5' : '#39434d' })),
+      show, alt: 'The ' + devs.find(g => g.id === s.tab).name + ' as drawn with the parts picked',
+      panels: [panel(this.groups[0]), panel(this.groups.find(g => g.id === s.tab))],
+      code: this.code(), changed, copyLabel: s.copied ? 'Copied' : 'Copy',
+      copy: () => { try { navigator.clipboard.writeText(this.code()); } catch (e) {} this.setState({ copied: true }); if (this.copyT) clearTimeout(this.copyT); this.copyT = setTimeout(() => this.setState({ copied: false }), 1500); },
+      selectAll: (e) => { try { e.target.select(); } catch (x) {} },
+      random: () => { const r = {}; for (const g of this.groups) { r[g.id] = {}; for (const q of g.parts) r[g.id][q.key] = q.key === 'size' ? pk[g.id].size : q.key === 'edge' ? pk[g.id].edge : Math.floor(Math.random() * q.opts.length); } this.setState({ picks: r }); },
+      reset: () => this.setState({ picks: this.defaults() }),
+      litT: () => this.setState({ lit: !on }), litTxt: on ? 'Lit' : 'Off', litBg: on ? '#2f5d8a' : '#1d242b',
+    };
+  }
+}
+</script>
+</body>
+</html>

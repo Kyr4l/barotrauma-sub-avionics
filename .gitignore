@@ -4,3 +4,6 @@ server/bin/
 server/obj/
 tools/*/bin/
 tools/*/obj/
+
+# the game's public source, for reading its APIs (not part of the mod)
+external/

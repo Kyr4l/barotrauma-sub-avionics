@@ -106,18 +106,21 @@ public sealed partial class EcamDevice : IDrawableComponent
         bool test = State == PowerState.Test;
         float depth = Math.Max(item.SpriteDepth - 0.0002f, 0f);
         bool flash = Timing.TotalTime % 1.0 < 0.5;
-        if (test || MasterWarn && flash) LitButton(sb, 76, 22, EcamPaint.Red * a, "WARN", depth);
-        if (test || MasterCaut) LitButton(sb, 110, 22, EcamPaint.Amber * a, "CAUT", depth);
+        if (test || MasterWarn && flash) LitButton(sb, 60, 18, EcamPaint.Red * a, "WARN", depth);
+        if (test || MasterCaut) LitButton(sb, 101, 18, EcamPaint.Amber * a, "CAUT", depth);
         if (!Working && !test) return;
         if (test)
         {
-            Paint.Text(sb, item, VbW, "TEST", 75, 82, 7, EcamPaint.White * a, 0);
-            Paint.Text(sb, item, VbW, "TEST", 75, 165, 7, EcamPaint.White * a, 0);
+            Paint.Text(sb, item, VbW, "TEST", 75, 78, 7, EcamPaint.White * a, 0);
+            Paint.Text(sb, item, VbW, "TEST", 75, 178, 7, EcamPaint.White * a, 0);
             return;
         }
         MakeLines();
-        DrawLines(sb, upper, 51, 8, a);
-        DrawLines(sb, lower, 137, 7, a);
+        DrawLines(sb, upper, 46.5f, 8, a);
+        DrawLines(sb, lower, 148.5f, 7, a);
+        // the page keys under the screens (ENG, RCT, ELEC, BALL, HULL: 13 + 25.4 i, 227, 22 x 11): the page shown has its bar lit
+        int key = (int)Page;
+        if (key < 5) Paint.Box(sb, item, VbW, 16 + 25.4f * key, 235.4f, 16, 1.4f, Paint.Green * a);
     }
 
     private void DrawLines(SpriteBatch sb, List<Ecam.Line> lines, float top, int max, float a)
@@ -126,17 +129,18 @@ public sealed partial class EcamDevice : IDrawableComponent
         {
             Ecam.Line l = lines[i];
             float y = top + i * 8.4f;
-            Paint.Text(sb, item, VbW, l.Left, 19, y, 6.4f, EcamPaint.Of(l.LeftColour) * a, -1);
-            if (l.Right != "") Paint.Text(sb, item, VbW, l.Right, 131, y, 6.4f, EcamPaint.Of(l.RightColour) * a, 1);
+            Paint.Text(sb, item, VbW, l.Left, 21, y, 6.4f, EcamPaint.Of(l.LeftColour) * a, -1);
+            if (l.Right != "") Paint.Text(sb, item, VbW, l.Right, 129, y, 6.4f, EcamPaint.Of(l.RightColour) * a, 1);
         }
     }
 
     private void LitButton(SpriteBatch sb, float x, float y, Color c, string word, float depth)
     {
-        Vector2 p = Paint.At(item, VbW, item.FlippedX ? x + 30 : x, y);
-        GUI.DrawRectangle(sb, p, new Vector2(30, 15) * 2f * item.Scale, c, isFilled: true, depth: depth);
-        Paint.Text(sb, item, VbW, "MASTER", x + 15, y + 2.2f, 5.2f, Color.Black, 0, GUIStyle.SmallFont);
-        Paint.Text(sb, item, VbW, word, x + 15, y + 8f, 5.2f, Color.Black, 0, GUIStyle.SmallFont);
+        // the sprite's MASTER WARN and MASTER CAUT pushbuttons: 34 x 17
+        Vector2 p = Paint.At(item, VbW, item.FlippedX ? x + 34 : x, y);
+        GUI.DrawRectangle(sb, p, new Vector2(34, 17) * 2f * item.Scale, c, isFilled: true, depth: depth);
+        Paint.Text(sb, item, VbW, "MASTER", x + 17, y + 2.4f, 6, Color.Black, 0, GUIStyle.SmallFont, 31);
+        Paint.Text(sb, item, VbW, word, x + 17, y + 8.8f, 6, Color.Black, 0, GUIStyle.SmallFont, 31);
     }
 
     // ---------------------------------------------------------------- the window
@@ -403,8 +407,18 @@ public sealed partial class EcamDevice : IDrawableComponent
     }
 }
 
-public sealed partial class EcamSpeaker
+public sealed partial class EcamSpeaker : IDrawableComponent
 {
+    private const float VbW = 150;
+    public Vector2 DrawSize => Paint.Size(item);
+
+    // The sprite's AUDIO lamp (131.5, 14): on while the speaker works.
+    public void Draw(SpriteBatch sb, bool editing, float itemDepth = -1, Color? overrideColor = null)
+    {
+        if (item.ParentInventory != null || !(Working || State == PowerState.Test)) return;
+        Paint.Lamp(sb, item, VbW, 131.5f, 14, 2.3f, (State == PowerState.Test ? Paint.White : Paint.Green) * Paint.Flicker(this));
+    }
+
     // the two sounds, loaded once for every speaker
     private static readonly Dictionary<string, Sound> sounds = new();
     private SoundChannel warnChannel;
@@ -470,7 +484,7 @@ public sealed partial class EcamSpeaker
         {
             var body = Paint.Body(GuiFrame, "ECAM SPEAKER");
             var row = new GUILayoutGroup(new RectTransform(new Vector2(1f, 0.18f), body.RectTransform), isHorizontal: true) { Stretch = true, RelativeSpacing = 0.03f };
-            new GUITextBlock(new RectTransform(new Vector2(0.2f, 1f), row.RectTransform), "VOL", font: GUIStyle.SubHeadingFont);
+            new GUITextBlock(new RectTransform(new Vector2(0.2f, 1f), row.RectTransform), Loc.Ui("VOL"), font: GUIStyle.SubHeadingFont);
             slider = new GUIScrollBar(new RectTransform(new Vector2(0.5f, 1f), row.RectTransform), barSize: 0.1f, style: "GUISlider")
             {
                 Step = 0.05f,

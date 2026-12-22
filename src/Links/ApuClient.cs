@@ -251,22 +251,23 @@ public sealed partial class Apu : IDrawableComponent
         }
     }
 
-    public string StateText() => OnFire ? "APU FIRE" : Fault switch
+    // The window's state line, in the player's language ({0}: a number).
+    public string StateText() => OnFire ? Loc.Ui("APU FIRE") : Fault switch
     {
-        ApuFault.Fuel => "SHUT DOWN: FUEL",
-        ApuFault.Air => "SHUT DOWN: NO AIR",
-        ApuFault.Water => "SHUT DOWN: WATER",
-        ApuFault.Fire => "SHUT DOWN: FIRE",
-        ApuFault.Egt => "SHUT DOWN: EGT",
-        ApuFault.Broken => "SHUT DOWN: DAMAGE",
+        ApuFault.Fuel => Loc.Ui("SHUT DOWN: FUEL"),
+        ApuFault.Air => Loc.Ui("SHUT DOWN: NO AIR"),
+        ApuFault.Water => Loc.Ui("SHUT DOWN: WATER"),
+        ApuFault.Fire => Loc.Ui("SHUT DOWN: FIRE"),
+        ApuFault.Egt => Loc.Ui("SHUT DOWN: EGT"),
+        ApuFault.Broken => Loc.Ui("SHUT DOWN: DAMAGE"),
         _ => Phase switch
         {
-            ApuPhase.Flap => StartLatched ? "FLAP OPENING" : Timer >= FlapTime ? "FLAP OPEN" : "FLAP OPENING",
-            ApuPhase.Starting => "STARTING",
-            ApuPhase.Avail => Ramp < 1f && GenOn ? "AVAIL  GEN " + (int)(Ramp * 100) + " %" : "AVAIL",
-            ApuPhase.Cooling => "COOLING " + (int)Math.Max(0f, CoolTime - Timer) + " S",
-            ApuPhase.SpoolDown => "SPOOL DOWN",
-            _ => "OFF",
+            ApuPhase.Flap => Loc.Ui(StartLatched ? "FLAP OPENING" : Timer >= FlapTime ? "FLAP OPEN" : "FLAP OPENING"),
+            ApuPhase.Starting => Loc.Ui("STARTING"),
+            ApuPhase.Avail => Ramp < 1f && GenOn ? string.Format(Loc.Ui("AVAIL  GEN {0} %"), (int)(Ramp * 100)) : Loc.Ui("AVAIL"),
+            ApuPhase.Cooling => string.Format(Loc.Ui("COOLING {0} S"), (int)Math.Max(0f, CoolTime - Timer)),
+            ApuPhase.SpoolDown => Loc.Ui("SPOOL DOWN"),
+            _ => Loc.Ui("OFF"),
         },
     };
 
@@ -285,7 +286,7 @@ public sealed partial class Apu : IDrawableComponent
         new GUICustomComponent(new RectTransform(new Vector2(1f, 0.5f), body.RectTransform), (sb, c) => DrawGauges(sb, c.Rect));
 
         var row = new GUILayoutGroup(new RectTransform(new Vector2(1f, 0.11f), body.RectTransform), isHorizontal: true) { Stretch = true, RelativeSpacing = 0.03f };
-        new GUITextBlock(new RectTransform(new Vector2(0.2f, 1f), row.RectTransform), "LIMIT", font: GUIStyle.SubHeadingFont);
+        new GUITextBlock(new RectTransform(new Vector2(0.2f, 1f), row.RectTransform), Loc.Ui("LIMIT"), font: GUIStyle.SubHeadingFont);
         limitSlider = new GUIScrollBar(new RectTransform(new Vector2(0.5f, 1f), row.RectTransform), barSize: 0.1f, style: "GUISlider")
         {
             Step = 50f / Math.Max(50f, MaxOutput),

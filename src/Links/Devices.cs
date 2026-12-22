@@ -38,7 +38,7 @@ public abstract partial class LinkDevice : Powered, IServerSerializable
     public override void OnItemLoaded()
     {
         base.OnItemLoaded();
-        Sizes.Fix(item, 0.4f);
+        Sizes.Fix(item, 0.4f, Sizes.BeforeGrid);
     }
 
     public override float GetCurrentPowerConsumption(Connection connection = null) =>
@@ -161,6 +161,10 @@ public sealed partial class McduLink : LinkDevice
     // "?" = never saved (a sub from before 0.2.18).
     [Serialize("?", IsPropertySaveable.Yes, "")]
     public string ReactorModes { get; set; }
+
+    // The cost index (MCDU SURV), saved with the sub: 99, the fastest cruise, as before there was one.
+    [Serialize(99, IsPropertySaveable.Yes, "")]
+    public int CostIndex { get; set; }
 
     public McduLink(Item item, ContentXElement element) : base(item, element) => Registry<McduLink>.Add(this);
 
@@ -400,18 +404,28 @@ public static class Devices
 
 // Each item saves its own scale and rectangle: ones made by an older version keep its larger size. Those old sizes go back to the
 // current one (a size chosen in the sub editor is kept), and the rectangle always matches the scale, around the same centre
-// (changing only the scale keeps the old rectangle: the sprite then sits in a corner of it).
+// (changing only the scale keeps the old rectangle: the sprite then sits in a corner of it). From 0.17, the scale before the
+// devices were drawn on the editor's grid (0.16: each casing a whole number of 16 px squares), the top-left corner stays put
+// instead: the editor put it on the grid, so the device stays on it.
 internal static class Sizes
 {
+    public const float BeforeGrid = 0.17f;
+
     public static void Fix(Item item, params float[] old)
     {
+        bool corner = false;
         foreach (float o in old)
-            if (MathF.Abs(item.Scale - o) < 0.001f && MathF.Abs(item.Scale - item.Prefab.Scale) > 0.001f) { item.Scale = item.Prefab.Scale; break; }
+            if (MathF.Abs(item.Scale - o) < 0.001f && MathF.Abs(item.Scale - item.Prefab.Scale) > 0.001f)
+            {
+                corner = MathF.Abs(o - BeforeGrid) < 0.001f;
+                item.Scale = item.Prefab.Scale;
+                break;
+            }
         int w = Math.Max(1, (int)Math.Round(item.Prefab.Size.X * item.Scale)), h = Math.Max(1, (int)Math.Round(item.Prefab.Size.Y * item.Scale));
         Rectangle r = item.Rect;
         if (Math.Abs(r.Width - w) <= 1 && Math.Abs(r.Height - h) <= 1) return;
         var centre = new Point(r.X + r.Width / 2, r.Y - r.Height / 2);
-        var fixedRect = new Rectangle(centre.X - w / 2, centre.Y + h / 2, w, h);
+        var fixedRect = corner ? new Rectangle(r.X, r.Y, w, h) : new Rectangle(centre.X - w / 2, centre.Y + h / 2, w, h);
         item.DefaultRect = fixedRect;
         item.Rect = fixedRect;
     }

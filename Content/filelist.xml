@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="UTF-8" ?>
-<contentpackage name="Sub Avionics" altnames="MCDU Companion" modversion="0.2.18" corepackage="false">
+<contentpackage name="Sub Avionics" altnames="MCDU Companion" modversion="0.2.19" corepackage="false">
   <Item file="%ModDir%/Items/Links.xml" />
   <Item file="%ModDir%/Items/Apu.xml" />
   <Text file="%ModDir%/Texts/English.xml" />
+  <Text file="%ModDir%/Texts/Russian.xml" />
+  <Text file="%ModDir%/Texts/SimplifiedChinese.xml" />
   <PluginInfo file="%ModDir%/PluginInfo.xml" />
 </contentpackage>

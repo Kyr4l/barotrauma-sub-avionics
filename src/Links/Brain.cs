@@ -26,6 +26,7 @@ public sealed class Brain : IDisposable
         Link = link;
         Plan = new FlightPlan(this);
         Sensors = new Sensors(this);
+        Fuel = new FuelPred(this);
     }
 
     // ---- autopilot state (what the FCU and the MCDU set)
@@ -34,7 +35,7 @@ public sealed class Brain : IDisposable
     public Vertical Vert { get; private set; } = Vertical.Alt;
     public float HdgT = 90, SpdT, AltT, VsT;  // deg, km/h (signed), m (negative under water), km/h
     public int AltStep = 100;
-    public bool SpdManaged;         // SPD pushed: the cruise speed (0.9 x the top speed); pulled: the selected one
+    public bool SpdManaged;         // SPD pushed: the cruise speed (from the cost index); pulled: the selected one
     public bool Touched;            // an FCU knob was used since the AP was last off
     public bool Exped { get; private set; }
     private Lateral latBeforeTcas = Lateral.Nav;
@@ -50,6 +51,17 @@ public sealed class Brain : IDisposable
 
     public readonly FlightPlan Plan;
     public readonly Sensors Sensors;
+    public readonly FuelPred Fuel;
+
+    // ---- cost index (SURV): 0 flies the economic speed (the least fuel a kilometre), 99 the fastest cruise (0.92 x the top
+    // speed, as before there was a cost index); in between, in proportion. Saved with the MCDU.
+    public int CostIndex
+    {
+        get => Math.Clamp(Link.CostIndex, 0, 99);
+        set => Link.CostIndex = Math.Clamp(value, 0, 99);
+    }
+    public float CruiseFraction => MathHelper.Lerp(Math.Min(Fuel.EconFraction, FuelPred.CruiseMax), FuelPred.CruiseMax, CostIndex / 99f);
+    public float CruiseMs => TopSpeed * CruiseFraction;
 
     // ---- messages to the pilot (scratchpad) and the screen's last line
     public string Message { get; private set; } = "";
@@ -78,10 +90,13 @@ public sealed class Brain : IDisposable
     private bool stopOnce;
     private bool heldByGame;       // a stop: the terminal's own autopilot holds the point (set by the Link AP)
 
-    // velocity control: per-axis integral, and how fast the sub goes at 100 % (learnt)
+    // velocity control: per-axis integral; across, the top speed from the game's physics (TopSpeed); up and down, how fast the
+    // ballast moves the sub at 100 % (learnt)
     private Vector2 integral;
-    private Vector2 vmax = new(6f, 3f);
+    private Vector2 vmax = new(6f, 3f);  // x: only until the engines are known
     private Vector2 lastVel;
+    private float physTop;               // m/s at full throttle, from the engines' force and the water's drag (0: unknown)
+    private float topK = 1f;             // what the sub really does over what the physics says (helm skill, talents, tinkering)
 
     // An FCU knob or button: what everyone sees is made again on the next frame and sent within 0.1 s (a knob turned detent by
     // detent must show each value as it comes, or the target can't be set precisely). Many in one frame make one.
@@ -97,6 +112,8 @@ public sealed class Brain : IDisposable
             float dt = senseTimer;
             senseTimer = 0;
             Plan.Update(dt);
+            Fuel.Update(dt, engines);
+            EstimateTop();
             if (Link.Working) Sensors.Update(dt);
             ReactorLink(dt);
             Publish();
@@ -116,12 +133,14 @@ public sealed class Brain : IDisposable
     }
 
     private ItemComponent sonar;
+    private List<Engine> engines = new();
 
     private void Find()
     {
         sonar = Vanilla.SonarOf(Sub);
         Steering = LinkDevice.Wired<Steering>(Link.Item, "helm_out").FirstOrDefault()
             ?? Sub.GetItems(false).Select(i => i.GetComponent<Steering>()).FirstOrDefault(s => s != null);
+        engines = Sub.GetItems(false).Select(i => i.GetComponent<Engine>()).Where(e => e != null).ToList();
         FindReactors();
     }
 
@@ -291,7 +310,7 @@ public sealed class Brain : IDisposable
             Lateral.Tcas => Sensors.RaEscape(),
             _ => Selected(),
         };
-        if (Lat == Lateral.Nav && !SpdManaged)  // SPD pulled in NAV: no faster than the selected speed
+        if (Lat == Lateral.Nav && !SpdManaged && !Exped)  // SPD pulled in NAV: no faster than the selected speed (EXPED: all there is)
         {
             float cap = Math.Abs(SpdT) / 3.6f;
             if (want.Length() > cap) want = want.LengthSquared() < 1e-4f ? Vector2.Zero : Vector2.Normalize(want) * cap;
@@ -341,7 +360,7 @@ public sealed class Brain : IDisposable
     private Vector2 Selected()
     {
         float h = MathHelper.ToRadians(HdgT);
-        float spd = (SpdManaged ? ManagedKmh : SpdT) / 3.6f;
+        float spd = SpdManaged ? ManagedKmh / 3.6f : MathF.Sign(SpdT) * Math.Min(Math.Abs(SpdT) / 3.6f, TopSpeed);
         if (Vert == Vertical.Fpa) return new Vector2(spd * MathF.Sin(h), spd * MathF.Cos(h));
         float side = MathF.Abs(MathF.Sin(h)) < 0.01f ? 0 : MathF.Sign(MathF.Sin(h));
         float vy;
@@ -363,14 +382,19 @@ public sealed class Brain : IDisposable
         // the signal is engine force (x) and ballast (y): mostly feed-forward, soft corrections (the ballast lags: softer still)
         integral += new Vector2(err.X * 3f, err.Y * 1f) * dt;
         integral = Vector2.Clamp(integral, new Vector2(-30), new Vector2(30));
+        // across: the throttle for a speed goes with its square (drag ~ v²); up and down, the ballast, as it was
+        float top = Math.Max(TopSpeed, 0.3f), r = want.X / top;
         Vector2 cmd = new(
-            want.X / vmax.X * 100f + err.X / vmax.X * 35f + integral.X,
+            MathF.Sign(r) * r * r * 100f + err.X / top * 35f + integral.X,
             want.Y / vmax.Y * 100f + err.Y / vmax.Y * 15f + integral.Y);
-        // learn the top speed while pushing hard and steady
         Vector2 acc = (v - lastVel) / Math.Max(dt, 0.01f);
         lastVel = v;
-        if (Math.Abs(cmd.X) > 60 && Math.Abs(acc.X) < 0.05f && Math.Sign(v.X) == Math.Sign(cmd.X))
-            vmax.X = MathHelper.Clamp(MathHelper.Lerp(vmax.X, Math.Abs(v.X) * 100f / Math.Min(Math.Abs(cmd.X), 100f), 0.1f), 1f, 30f);
+        // learn what the physics misses while the speed holds steady, at any throttle worth the name
+        float t = Math.Min(Math.Abs(cmd.X), 100f) / 100f;
+        if (physTop > 0 && t > 0.2f && Math.Abs(acc.X) < 0.05f && Math.Abs(v.X) > 0.3f && Math.Sign(v.X) == Math.Sign(cmd.X))
+            topK = MathHelper.Clamp(MathHelper.Lerp(topK, Math.Abs(v.X) / (physTop * MathF.Sqrt(t)), 0.05f), 0.4f, 2.5f);
+        else if (physTop <= 0 && Math.Abs(cmd.X) > 60 && Math.Abs(acc.X) < 0.05f && Math.Sign(v.X) == Math.Sign(cmd.X))
+            vmax.X = MathHelper.Clamp(MathHelper.Lerp(vmax.X, Math.Abs(v.X) / MathF.Sqrt(t), 0.1f), 1f, 30f);
         if (Math.Abs(cmd.Y) > 60 && Math.Abs(acc.Y) < 0.05f && Math.Sign(v.Y) == Math.Sign(cmd.Y))
             vmax.Y = MathHelper.Clamp(MathHelper.Lerp(vmax.Y, Math.Abs(v.Y) * 100f / Math.Min(Math.Abs(cmd.Y), 100f), 0.1f), 0.5f, 30f);
         if (Math.Abs(cmd.X) >= 100) integral.X -= err.X * dt * 3f;  // no wind-up against the stop
@@ -378,7 +402,26 @@ public sealed class Brain : IDisposable
         return cmd;
     }
 
-    public float TopSpeed => vmax.X;  // m/s
+    // The top speed across, from the game's physics: an engine pushes with throttle x MaxForce x 0.1, better or worse with its
+    // condition (x 0.5 broken .. x 2 new) and its voltage (^ 2/3), and the water holds the sub back with 0.01 x mass x v²
+    // (SubmarineBody), so the speed at a throttle t is TopSpeed x √t. What the physics can't see (the helm skill of whoever
+    // runs the engines, talents, tinkering) is learnt as topK while the speed holds steady.
+    public float TopSpeed => physTop > 0 ? physTop * topK : vmax.X;  // m/s
+    public int MaxKmh => Math.Clamp((int)(TopSpeed * 3.6f), 1, 99);
+
+    private void EstimateTop()
+    {
+        float force = 0;
+        foreach (Engine e in engines)
+        {
+            if (e.Item.Removed || e.Item.Condition <= 0) continue;
+            if (e.MinVoltage > 0 && e.Voltage < e.MinVoltage) continue;  // no power: no thrust
+            float condition = e.Item.MaxCondition <= 0 ? 0 : e.Item.Condition / e.Item.MaxCondition;
+            force += 100f * e.MaxForce * 0.1f * MathHelper.Lerp(0.5f, 2f, condition);
+        }
+        float mass = Sub.SubBody?.Body?.Mass ?? 0;
+        physTop = force > 0 && mass > 0 ? MathHelper.Clamp(MathF.Sqrt(force / (0.01f * mass)), 0.3f, 40f) : 0;
+    }
 
     // ---------------------------------------------------------------- reactor
 

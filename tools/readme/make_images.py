@@ -11,12 +11,12 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 OUT = "docs/images"
 # (file name, label, sheet, x, y, w, h): the rectangles the item XML uses (Content/Items/*.xml)
 DEVICES = [
-    ("mcdu", "MCDU", "links", 0, 0, 300, 372),
-    ("fcu", "FCU", "links", 300, 0, 520, 256),
-    ("tcas", "TCAS", "links", 300, 256, 264, 224),
-    ("remote", "Pilot Remote", "links", 564, 256, 140, 260),
-    ("ecam", "ECAM", "ecam", 0, 0, 300, 504),
-    ("speaker", "ECAM Speaker", "ecam", 304, 0, 224, 164),
+    ("mcdu", "MCDU", "avionics_olive", 304, 0, 300, 400),
+    ("fcu", "FCU", "avionics_olive", 608, 0, 400, 200),
+    ("tcas", "TCAS", "avionics_olive", 608, 204, 300, 200),
+    ("remote", "Pilot Remote", "avionics_olive", 304, 404, 140, 282),
+    ("ecam", "ECAM", "avionics_olive", 0, 0, 300, 500),
+    ("speaker", "ECAM Speaker", "avionics_olive", 608, 408, 300, 100),
     ("apu", "APU", "apu", 0, 0, 448, 300),
 ]
 

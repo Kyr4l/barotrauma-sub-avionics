@@ -32,11 +32,11 @@ public sealed class Plugin : IBarotraumaPlugin
     public void Init()
     {
         // the nav terminal's dashed F-PLN path (NAV not flying it) in grey instead of green: this player's game only, any OS
-        dashedGrey = new BooleanSetting("nav_path_grey".ToIdentifier(), false, "Dashed path grey") { SyncMode = SettingSyncMode.NoSync, ShowInUI = true };
+        dashedGrey = new BooleanSetting("nav_path_grey".ToIdentifier(), false, Loc.Label("Dashed path grey")) { SyncMode = SettingSyncMode.NoSync, ShowInUI = true };
         SettingsService.RegisterSetting(dashedGrey);
         Terminal.GreyDashes = () => dashedGrey.Value;
         // the APU's sounds swapped for low ones without the turbine's whine: this player's game only
-        apuNoWhine = new BooleanSetting("apu_no_whine".ToIdentifier(), true, "APU sounds: no whine") { SyncMode = SettingSyncMode.NoSync, ShowInUI = true };
+        apuNoWhine = new BooleanSetting("apu_no_whine".ToIdentifier(), true, Loc.Label("APU sounds: no whine")) { SyncMode = SettingSyncMode.NoSync, ShowInUI = true };
         SettingsService.RegisterSetting(apuNoWhine);
         ApuSounds.NoWhine = () => apuNoWhine.Value;
         Core.Init();
@@ -50,21 +50,21 @@ public sealed class Plugin : IBarotraumaPlugin
         }
         settings = Settings.Load();
         // the port of the companion's Game API: a field of the game's own settings, saved by the game, never sent to a server
-        port = new PortSetting("companion_port".ToIdentifier(), Settings.DefaultPort.ToString(), "MCDU companion port")
+        port = new PortSetting("companion_port".ToIdentifier(), Settings.DefaultPort.ToString(), Loc.Label("MCDU companion port"))
         {
             MaxSize = 5,
             SyncMode = SettingSyncMode.NoSync,
             ShowInUI = true,
         };
-        attempts = new IntSetting("companion_attempts".ToIdentifier(), 5, "Reconnect attempts") { Range = new Point(0, 20), SyncMode = SettingSyncMode.NoSync, ShowInUI = true };
-        retryEvery = new IntSetting("companion_retry".ToIdentifier(), 30, "Retry every (s)") { Range = new Point(10, 300), StepValue = 5, SyncMode = SettingSyncMode.NoSync, ShowInUI = true };
-        reconnectNow = new BooleanSetting("companion_reconnect".ToIdentifier(), false, "Reconnect now") { SyncMode = SettingSyncMode.NoSync, ShowInUI = true };
+        attempts = new IntSetting("companion_attempts".ToIdentifier(), 5, Loc.Label("Reconnect attempts")) { Range = new Point(0, 20), SyncMode = SettingSyncMode.NoSync, ShowInUI = true };
+        retryEvery = new IntSetting("companion_retry".ToIdentifier(), 30, Loc.Label("Retry every (s)")) { Range = new Point(10, 300), StepValue = 5, SyncMode = SettingSyncMode.NoSync, ShowInUI = true };
+        reconnectNow = new BooleanSetting("companion_reconnect".ToIdentifier(), false, Loc.Label("Reconnect now")) { SyncMode = SettingSyncMode.NoSync, ShowInUI = true };
         SettingsService.RegisterSetting(port);
         SettingsService.RegisterSetting(attempts);
         SettingsService.RegisterSetting(retryEvery);
         SettingsService.RegisterSetting(reconnectNow);
         // the in-game MCDU / FCU / TCAS panels hide while the companion is connected; this shows them anyway (mostly to debug)
-        panelsWithApi = new BooleanSetting("ingame_panels".ToIdentifier(), false, "Panels with companion") { SyncMode = SettingSyncMode.NoSync, ShowInUI = true };
+        panelsWithApi = new BooleanSetting("ingame_panels".ToIdentifier(), false, Loc.Label("Panels with companion")) { SyncMode = SettingSyncMode.NoSync, ShowInUI = true };
         SettingsService.RegisterSetting(panelsWithApi);
         SettingsService.Load();
         lastPort = port.Port;

@@ -21,7 +21,7 @@ public static class Core
         Components.RegisterItemComponents(typeof(McduLink), typeof(FcuLink), typeof(TcasUnit), typeof(LinkRemote), typeof(EcamDevice), typeof(EcamSpeaker), typeof(Apu));
         Net.Register();
         Wiring.Patch(PluginServiceProvider.GetService<IHarmonyProvider>()?.GetHarmony());
-        Range = new IntSetting("link_range".ToIdentifier(), LinkRemote.FreeRange, "Remote range (m)")
+        Range = new IntSetting("link_range".ToIdentifier(), LinkRemote.FreeRange, Loc.Label("Remote range (m)"))
         {
             Range = new Point(LinkRemote.FreeRange, LinkRemote.MaxRange),
             StepValue = 50,

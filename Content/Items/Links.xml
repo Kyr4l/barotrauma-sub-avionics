@@ -1,8 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The Link devices (src/Links): the MCDU Link (the computer, wired to the nav terminal, the reactor and a docking port), the FCU Link
-     and the TCAS unit wired into it, and the Link remote. Sprites: links.png, made from the mockup's drawings (tools/sprites). -->
+     and the TCAS unit wired into it, the Link remote, the ECAM and its speaker. Each in three paints: Olive (the original
+     identifiers, so saved subs get it), Navy grey (_navy) and Black (_black). Sprites: avionics_<paint>.png, drawn by
+     tools/sprites/family; at scale 0.16 each casing is a whole number of the editor's 16 px grid squares. -->
 <Items>
-  <Item name="" identifier="mcdulink" category="Electrical" tags="mcdulink,command" scale="0.17" damagedbyexplosions="true" explosiondamagemultiplier="0.2" impactsoundtag="impact_metal_light" isshootable="true">
+  <Item name="" identifier="mcdulink" category="Electrical" tags="mcdulink,command" scale="0.16" damagedbyexplosions="true" explosiondamagemultiplier="0.2" impactsoundtag="impact_metal_light" isshootable="true">
     <Price baseprice="150" minavailable="1">
       <Price storeidentifier="merchantoutpost" />
       <Price storeidentifier="merchantcity" />
@@ -22,9 +24,9 @@
       <Item identifier="tin" />
       <Item identifier="plastic" />
     </Deconstruct>
-    <InventoryIcon texture="%ModDir%/Items/links.png" sourcerect="720,640,64,64" origin="0.5,0.5" />
-    <Sprite texture="%ModDir%/Items/links.png" sourcerect="0,0,300,372" depth="0.8" origin="0.5,0.5" />
-    <Body width="270" height="330" density="20" />
+    <InventoryIcon texture="%ModDir%/Items/avionics_olive.png" sourcerect="608,512,64,64" origin="0.5,0.5" />
+    <Sprite texture="%ModDir%/Items/avionics_olive.png" sourcerect="304,0,300,400" depth="0.8" origin="0.5,0.5" />
+    <Body width="270" height="360" density="20" />
     <McduLink canbeselected="true" powerconsumption="40" minvoltage="0.5" msg="ItemMsgInteractSelect">
       <GuiFrame relativesize="0.13,0.2" minsize="250,220" anchor="Center" style="ItemUI" />
     </McduLink>
@@ -46,7 +48,7 @@
     </Holdable>
   </Item>
 
-  <Item name="" identifier="fculink" category="Electrical" tags="fculink,command" scale="0.17" damagedbyexplosions="true" explosiondamagemultiplier="0.2" impactsoundtag="impact_metal_light" isshootable="true">
+  <Item name="" identifier="fculink" category="Electrical" tags="fculink,command" scale="0.16" damagedbyexplosions="true" explosiondamagemultiplier="0.2" impactsoundtag="impact_metal_light" isshootable="true">
     <Price baseprice="200" minavailable="1">
       <Price storeidentifier="merchantoutpost" />
       <Price storeidentifier="merchantcity" />
@@ -66,9 +68,9 @@
       <Item identifier="tin" />
       <Item identifier="plastic" />
     </Deconstruct>
-    <InventoryIcon texture="%ModDir%/Items/links.png" sourcerect="784,640,64,64" origin="0.5,0.5" />
-    <Sprite texture="%ModDir%/Items/links.png" sourcerect="300,0,520,256" depth="0.8" origin="0.5,0.5" />
-    <Body width="480" height="220" density="20" />
+    <InventoryIcon texture="%ModDir%/Items/avionics_olive.png" sourcerect="676,512,64,64" origin="0.5,0.5" />
+    <Sprite texture="%ModDir%/Items/avionics_olive.png" sourcerect="608,0,400,200" depth="0.8" origin="0.5,0.5" />
+    <Body width="360" height="180" density="20" />
     <FcuLink canbeselected="true" powerconsumption="20" minvoltage="0.5" msg="ItemMsgInteractSelect">
       <GuiFrame relativesize="0.13,0.15" minsize="250,170" anchor="Center" style="ItemUI" />
     </FcuLink>
@@ -84,7 +86,7 @@
     </Holdable>
   </Item>
 
-  <Item name="" identifier="tcasunit" category="Electrical" tags="tcasunit,command" scale="0.17" damagedbyexplosions="true" explosiondamagemultiplier="0.2" impactsoundtag="impact_metal_light" isshootable="true">
+  <Item name="" identifier="tcasunit" category="Electrical" tags="tcasunit,command" scale="0.16" damagedbyexplosions="true" explosiondamagemultiplier="0.2" impactsoundtag="impact_metal_light" isshootable="true">
     <Price baseprice="150" minavailable="1">
       <Price storeidentifier="merchantoutpost" />
       <Price storeidentifier="merchantcity" />
@@ -104,9 +106,9 @@
       <Item identifier="tin" />
       <Item identifier="plastic" />
     </Deconstruct>
-    <InventoryIcon texture="%ModDir%/Items/links.png" sourcerect="848,640,64,64" origin="0.5,0.5" />
-    <Sprite texture="%ModDir%/Items/links.png" sourcerect="300,256,264,224" depth="0.8" origin="0.5,0.5" />
-    <Body width="240" height="200" density="20" />
+    <InventoryIcon texture="%ModDir%/Items/avionics_olive.png" sourcerect="744,512,64,64" origin="0.5,0.5" />
+    <Sprite texture="%ModDir%/Items/avionics_olive.png" sourcerect="608,204,300,200" depth="0.8" origin="0.5,0.5" />
+    <Body width="270" height="180" density="20" />
     <TcasUnit canbeselected="true" powerconsumption="20" minvoltage="0.5" msg="ItemMsgInteractSelect">
       <GuiFrame relativesize="0.13,0.18" minsize="250,200" anchor="Center" style="ItemUI" />
     </TcasUnit>
@@ -140,9 +142,9 @@
       <Item identifier="plastic" />
       <Item identifier="copper" />
     </Deconstruct>
-    <InventoryIcon texture="%ModDir%/Items/links.png" sourcerect="912,640,64,64" origin="0.5,0.5" />
-    <Sprite texture="%ModDir%/Items/links.png" sourcerect="564,256,140,260" depth="0.55" origin="0.5,0.5" />
-    <Body width="120" height="240" density="15" />
+    <InventoryIcon texture="%ModDir%/Items/avionics_olive.png" sourcerect="948,512,64,64" origin="0.5,0.5" />
+    <Sprite texture="%ModDir%/Items/avionics_olive.png" sourcerect="304,404,140,282" depth="0.55" origin="0.5,0.5" />
+    <Body width="120" height="250" density="15" />
     <Holdable slots="Any,RightHand,LeftHand" holdpos="30,-40" aimpos="45,-10" handle1="0,0" msg="ItemMsgPickUpSelect" />
     <LinkRemote>
       <GuiFrame relativesize="0.12,0.14" minsize="220,160" anchor="BottomRight" relativeoffset="-0.02,-0.12" style="ItemUI" />
@@ -153,7 +155,7 @@
     </ItemContainer>
   </Item>
 
-  <Item name="" identifier="ecam" category="Electrical" tags="ecam,command" scale="0.17" damagedbyexplosions="true" explosiondamagemultiplier="0.2" impactsoundtag="impact_metal_light" isshootable="true">
+  <Item name="" identifier="ecam" category="Electrical" tags="ecam,command" scale="0.16" damagedbyexplosions="true" explosiondamagemultiplier="0.2" impactsoundtag="impact_metal_light" isshootable="true">
     <Price baseprice="220" minavailable="1">
       <Price storeidentifier="merchantoutpost" />
       <Price storeidentifier="merchantcity" />
@@ -173,9 +175,9 @@
       <Item identifier="tin" />
       <Item identifier="plastic" />
     </Deconstruct>
-    <InventoryIcon texture="%ModDir%/Items/ecam.png" sourcerect="304,448,64,64" origin="0.5,0.5" />
-    <Sprite texture="%ModDir%/Items/ecam.png" sourcerect="0,0,300,504" depth="0.8" origin="0.5,0.5" />
-    <Body width="270" height="470" density="20" />
+    <InventoryIcon texture="%ModDir%/Items/avionics_olive.png" sourcerect="812,512,64,64" origin="0.5,0.5" />
+    <Sprite texture="%ModDir%/Items/avionics_olive.png" sourcerect="0,0,300,500" depth="0.8" origin="0.5,0.5" />
+    <Body width="270" height="450" density="20" />
     <EcamDevice canbeselected="true" powerconsumption="20" minvoltage="0.5" msg="ItemMsgInteractSelect">
       <GuiFrame relativesize="0.5,0.6" minsize="960,600" anchor="Center" style="ItemUI" />
     </EcamDevice>
@@ -192,7 +194,7 @@
     </Holdable>
   </Item>
 
-  <Item name="" identifier="ecamspeaker" category="Electrical" tags="ecamspeaker" scale="0.17" damagedbyexplosions="true" explosiondamagemultiplier="0.2" impactsoundtag="impact_metal_light" isshootable="true">
+  <Item name="" identifier="ecamspeaker" category="Electrical" tags="ecamspeaker" scale="0.16" damagedbyexplosions="true" explosiondamagemultiplier="0.2" impactsoundtag="impact_metal_light" isshootable="true">
     <Price baseprice="60" minavailable="1">
       <Price storeidentifier="merchantoutpost" />
       <Price storeidentifier="merchantcity" />
@@ -208,9 +210,9 @@
     <Deconstruct time="5">
       <Item identifier="copper" />
     </Deconstruct>
-    <InventoryIcon texture="%ModDir%/Items/ecam.png" sourcerect="368,448,64,64" origin="0.5,0.5" />
-    <Sprite texture="%ModDir%/Items/ecam.png" sourcerect="304,0,224,164" depth="0.8" origin="0.5,0.5" />
-    <Body width="200" height="120" density="20" />
+    <InventoryIcon texture="%ModDir%/Items/avionics_olive.png" sourcerect="880,512,64,64" origin="0.5,0.5" />
+    <Sprite texture="%ModDir%/Items/avionics_olive.png" sourcerect="608,408,300,100" depth="0.8" origin="0.5,0.5" />
+    <Body width="270" height="90" density="20" />
     <EcamSpeaker canbeselected="true" powerconsumption="5" minvoltage="0.5" msg="ItemMsgInteractSelect" warningsound="%ModDir%/Sounds/ecam_warning.ogg" cautionsound="%ModDir%/Sounds/ecam_caution.ogg">
       <GuiFrame relativesize="0.13,0.18" minsize="260,200" anchor="Center" style="ItemUI" />
     </EcamSpeaker>
@@ -225,5 +227,66 @@
     <Holdable selectkey="Select" pickkey="Use" slots="Any,RightHand,LeftHand" msg="ItemMsgDetachWrench" PickingTime="10.0" aimpos="35,-10" handle1="0,0" attachable="true" aimable="true" attachedbydefault="true">
       <RequiredItem items="wrench,deattachtool" excludeditems="multitool" type="Equipped" />
     </Holdable>
+  </Item>
+  <!-- The paint variants: the same devices, only the sprite differs (the sheets share one layout). Crafted, not sold. -->
+  <Item identifier="mcdulink_navy" variantof="mcdulink" descriptionidentifier="mcdulink">
+    <Price />
+    <InventoryIcon texture="%ModDir%/Items/avionics_navy.png" />
+    <Sprite texture="%ModDir%/Items/avionics_navy.png" />
+  </Item>
+  <Item identifier="fculink_navy" variantof="fculink" descriptionidentifier="fculink">
+    <Price />
+    <InventoryIcon texture="%ModDir%/Items/avionics_navy.png" />
+    <Sprite texture="%ModDir%/Items/avionics_navy.png" />
+  </Item>
+  <Item identifier="tcasunit_navy" variantof="tcasunit" descriptionidentifier="tcasunit">
+    <Price />
+    <InventoryIcon texture="%ModDir%/Items/avionics_navy.png" />
+    <Sprite texture="%ModDir%/Items/avionics_navy.png" />
+  </Item>
+  <Item identifier="linkremote_navy" variantof="linkremote" descriptionidentifier="linkremote">
+    <Price />
+    <InventoryIcon texture="%ModDir%/Items/avionics_navy.png" />
+    <Sprite texture="%ModDir%/Items/avionics_navy.png" />
+  </Item>
+  <Item identifier="ecam_navy" variantof="ecam" descriptionidentifier="ecam">
+    <Price />
+    <InventoryIcon texture="%ModDir%/Items/avionics_navy.png" />
+    <Sprite texture="%ModDir%/Items/avionics_navy.png" />
+  </Item>
+  <Item identifier="ecamspeaker_navy" variantof="ecamspeaker" descriptionidentifier="ecamspeaker">
+    <Price />
+    <InventoryIcon texture="%ModDir%/Items/avionics_navy.png" />
+    <Sprite texture="%ModDir%/Items/avionics_navy.png" />
+  </Item>
+  <Item identifier="mcdulink_black" variantof="mcdulink" descriptionidentifier="mcdulink">
+    <Price />
+    <InventoryIcon texture="%ModDir%/Items/avionics_black.png" />
+    <Sprite texture="%ModDir%/Items/avionics_black.png" />
+  </Item>
+  <Item identifier="fculink_black" variantof="fculink" descriptionidentifier="fculink">
+    <Price />
+    <InventoryIcon texture="%ModDir%/Items/avionics_black.png" />
+    <Sprite texture="%ModDir%/Items/avionics_black.png" />
+  </Item>
+  <Item identifier="tcasunit_black" variantof="tcasunit" descriptionidentifier="tcasunit">
+    <Price />
+    <InventoryIcon texture="%ModDir%/Items/avionics_black.png" />
+    <Sprite texture="%ModDir%/Items/avionics_black.png" />
+  </Item>
+  <Item identifier="linkremote_black" variantof="linkremote" descriptionidentifier="linkremote">
+    <Price />
+    <InventoryIcon texture="%ModDir%/Items/avionics_black.png" />
+    <Sprite texture="%ModDir%/Items/avionics_black.png" />
+  </Item>
+  <Item identifier="ecam_black" variantof="ecam" descriptionidentifier="ecam">
+    <Price />
+    <InventoryIcon texture="%ModDir%/Items/avionics_black.png" />
+    <Sprite texture="%ModDir%/Items/avionics_black.png" />
+  </Item>
+  <Item identifier="ecamspeaker_black" variantof="ecamspeaker" descriptionidentifier="ecamspeaker">
+    <Price />
+    <InventoryIcon texture="%ModDir%/Items/avionics_black.png" />
+    <Sprite texture="%ModDir%/Items/avionics_black.png" />
   </Item>
 </Items>
